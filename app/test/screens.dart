@@ -1,0 +1,90 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:soundsetu/features/connect.dart';
+import 'package:soundsetu/features/home.dart';
+import 'package:soundsetu/features/settings.dart';
+import 'package:soundsetu/session.dart';
+import 'package:soundsetu/theme/theme.dart';
+
+const phoneSize = Size(390, 844);
+const desktopSize = Size(1080, 720);
+
+Widget _home(void Function(Session s) change) {
+  final s = Session.sample();
+  change(s);
+  return HomeScreen(session: s, onDisconnect: () {});
+}
+
+final _s = Session.sample(appVersion: '0.1.0');
+
+/// Every screen and state, by name. Tests and screenshots both use this list.
+final screens = <String, Widget Function()>{
+  'welcome': () => WelcomeScreen(onStart: () {}),
+  'devices': () => DevicesScreen(
+    thisIs: DeviceKind.pc,
+    trusted: [_s.phone],
+    nearby: const [Device('Redmi Note 14', DeviceKind.phone, [])],
+    onOpen: (_, {required paired}) {},
+  ),
+  'devices-searching': () => DevicesScreen(
+    thisIs: DeviceKind.phone,
+    trusted: const [],
+    nearby: const [],
+    onOpen: (_, {required paired}) {},
+  ),
+  'pairing-pc': () =>
+      PairingScreen(thisIs: DeviceKind.pc, other: _s.phone, code: '482915', onPaired: () {}),
+  'pairing-phone': () =>
+      PairingScreen(thisIs: DeviceKind.phone, other: _s.pc, code: '482915', onPaired: () {}),
+  'home-call': () => _home((s) {}),
+  'home-mic-only': () => _home((s) => s.setMode(AudioMode.micOnly)),
+  'home-muted': () => _home((s) => s.muted = true),
+  'home-reconnecting': () => _home((s) => s.link = LinkState.reconnecting),
+  'home-lost': () => _home((s) => s.link = LinkState.lost),
+  'home-speaker-only': () => _home((s) => s.setMode(AudioMode.speakerOnly)),
+  'choose-mic': () => Scaffold(body: PortSheet(session: _s, mic: true)),
+  'mic-driver': () => const Scaffold(body: MicDriverDialog()),
+  'settings': () => SettingsScreen(session: _s),
+};
+
+Future<void> loadFonts() async {
+  for (final (family, file) in [
+    ('Hanken Grotesk', 'HankenGrotesk'),
+    ('Phosphor', 'Phosphor'),
+    ('Phosphor Bold', 'Phosphor-Bold'),
+  ]) {
+    final font = File('assets/fonts/$file.ttf').readAsBytes().then(ByteData.sublistView);
+    await (FontLoader(family)..addFont(font)).load();
+  }
+}
+
+Future<void> showScreen(
+  WidgetTester tester,
+  Widget screen,
+  Size size, {
+  Brightness brightness = Brightness.light,
+  double textScale = 1,
+}) async {
+  tester.view
+    ..devicePixelRatio = 1
+    ..physicalSize = size;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: setuTheme(brightness),
+      builder: (context, child) => MediaQuery(
+        // still pictures: the bridge does not move
+        data: MediaQuery.of(
+          context,
+        ).copyWith(disableAnimations: true, textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
+      home: screen,
+    ),
+  );
+  await tester.pumpAndSettle();
+}

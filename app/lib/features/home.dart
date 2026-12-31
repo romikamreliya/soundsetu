@@ -1,0 +1,286 @@
+import 'package:flutter/material.dart';
+
+import '../session.dart';
+import '../theme/tokens.dart';
+import '../widgets/bridge.dart';
+import '../widgets/common.dart';
+import 'settings.dart';
+
+/// Main screen: the bridge, three modes, and the exact mic and speaker.
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key, required this.session, required this.onDisconnect});
+  final Session session;
+  final VoidCallback onDisconnect;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: session,
+    builder: (context, _) {
+      final wide = MediaQuery.sizeOf(context).width >= wideLayout;
+      final status = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          BridgePanel(session: session),
+          if (session.link == LinkState.lost) ...[
+            const SizedBox(height: Gap.m),
+            Notice(
+              icon: SetuIcons.warning,
+              text: '${session.phone.name} is disconnected. No sound is being sent.',
+              action: 'Use PC mic and speaker',
+              onAction: session.usePcAudio,
+            ),
+          ],
+          const SizedBox(height: Gap.m),
+          _Actions(session: session, onDisconnect: onDisconnect),
+        ],
+      );
+      final choices = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Modes(session: session, top: wide ? 0 : Gap.l),
+          _Ports(session: session),
+        ],
+      );
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('SoundSetu'),
+          actions: [
+            IconButton(
+              tooltip: 'Settings',
+              icon: const Icon(SetuIcons.settings),
+              onPressed: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(session: session))),
+            ),
+            const SizedBox(width: Gap.s),
+          ],
+        ),
+        body: PageBody(
+          maxWidth: wide ? 1040 : 560,
+          children: [
+            if (wide)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: status),
+                  const SizedBox(width: Gap.l),
+                  Expanded(child: choices),
+                ],
+              )
+            else ...[
+              status,
+              choices,
+            ],
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class _Actions extends StatelessWidget {
+  const _Actions({required this.session, required this.onDisconnect});
+  final Session session;
+  final VoidCallback onDisconnect;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = session.muted;
+    if (session.link == LinkState.lost) {
+      return OutlinedButton(onPressed: onDisconnect, child: const Text('Choose another device'));
+    }
+    if (!session.mic.onPhone) {
+      return OutlinedButton(onPressed: onDisconnect, child: const Text('Disconnect'));
+    }
+    return Row(
+      children: [
+        Expanded(
+          child: FilledButton.icon(
+            onPressed: session.link == LinkState.connected
+                ? () => session.update(() => session.muted = !muted)
+                : null,
+            icon: Icon(muted ? SetuIcons.mic : SetuIcons.micOff, size: 20),
+            label: Text(muted ? 'Unmute mic' : 'Mute mic'),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: OutlinedButton(onPressed: onDisconnect, child: const Text('Disconnect')),
+        ),
+      ],
+    );
+  }
+}
+
+/// PC apps hear the phone's mic through VB-CABLE, so offer to install it the first time.
+Future<bool> _phoneMicReady(BuildContext context, Session session) async {
+  if (session.micDriverReady) return true;
+  final install = await showDialog<bool>(context: context, builder: (_) => const MicDriverDialog());
+  return session.micDriverReady = install ?? false;
+}
+
+class _Modes extends StatelessWidget {
+  const _Modes({required this.session, required this.top});
+  final Session session;
+  final double top;
+
+  Future<void> _choose(BuildContext context, AudioMode mode) async {
+    if (mode == AudioMode.speakerOnly || await _phoneMicReady(context, session)) {
+      session.setMode(mode);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    SetuRow row(AudioMode mode, IconData icon, String title, String detail) => SetuRow(
+      icon: icon,
+      title: title,
+      detail: detail,
+      selected: session.mode == mode,
+      onTap: () => _choose(context, mode),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionTitle('Use the phone for', top: top),
+        Panel(
+          children: [
+            row(AudioMode.call, SetuIcons.headset, 'Calls', 'Talk and listen on the phone'),
+            row(
+              AudioMode.micOnly,
+              SetuIcons.mic,
+              'Mic only',
+              'Talk into the phone, listen on the PC',
+            ),
+            row(
+              AudioMode.speakerOnly,
+              SetuIcons.speaker,
+              'Speaker only',
+              'Hear PC sound on the phone',
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _Ports extends StatelessWidget {
+  const _Ports({required this.session});
+  final Session session;
+
+  @override
+  Widget build(BuildContext context) {
+    SetuRow row(IconData icon, String title, Endpoint now, {required bool mic}) => SetuRow(
+      icon: icon,
+      title: title,
+      detail: '${now.device.name}, ${now.port.name}',
+      trailing: Icon(SetuIcons.next, size: 18, color: context.colors.inkMuted),
+      onTap: () => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => PortSheet(session: session, mic: mic),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionTitle('Right now'),
+        Panel(
+          children: [
+            row(SetuIcons.mic, 'Microphone', session.mic, mic: true),
+            row(SetuIcons.speaker, 'Speaker', session.speaker, mic: false),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Every microphone (or speaker) on both devices.
+class PortSheet extends StatelessWidget {
+  const PortSheet({super.key, required this.session, required this.mic});
+  final Session session;
+  final bool mic;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = mic ? session.mic : session.speaker;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.l),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(mic ? 'Choose a microphone' : 'Choose a speaker', style: context.text.titleLarge),
+            for (final device in [session.phone, session.pc]) ...[
+              SectionTitle(device.name),
+              Panel(
+                children: [
+                  for (final port in device.portsFor(mic: mic))
+                    SetuRow(
+                      icon: port.bluetooth
+                          ? SetuIcons.bluetooth
+                          : (mic ? SetuIcons.mic : SetuIcons.speaker),
+                      title: port.name,
+                      detail: port.bluetooth ? 'Sound arrives a little later' : null,
+                      selected: now.device == device && now.port == port,
+                      onTap: () async {
+                        final next = Endpoint(device, port);
+                        if (mic && next.onPhone && !await _phoneMicReady(context, session)) return;
+                        session.setPort(next);
+                        if (context.mounted) Navigator.pop(context);
+                      },
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown the first time a mode needs the phone's mic inside PC apps.
+class MicDriverDialog extends StatelessWidget {
+  const MicDriverDialog({super.key});
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: const Text('Set up the microphone'),
+    content: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 420),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'PC apps need a virtual microphone to hear your phone. '
+            'SoundSetu uses VB-CABLE for this.',
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Restart the PC after installing. Then choose “CABLE Output” as the '
+            'microphone in Zoom, Meet or Discord.',
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'VB-CABLE is donationware by VB-Audio. If you find it useful, you can support '
+            'it at www.vb-cable.com.',
+            style: context.text.bodyMedium,
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Not now')),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, true),
+        child: const Text('Install VB-CABLE'),
+      ),
+    ],
+  );
+}

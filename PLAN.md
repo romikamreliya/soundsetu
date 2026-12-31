@@ -1,6 +1,7 @@
-# AudioLink: Phase-wise Master Plan
+# SoundSetu: Phase-wise Master Plan
 
-> `AudioLink` faqt working name 6e. Final name Phase 1 ma nakki thase.
+> **SoundSetu**: "Any mic. Any speaker. One network." Setu = bridge, etle avaj no bridge.
+> Name ane logo final: 31-12-2026 | Logo: [preview](branding/preview.png)
 > Requirement source: [rq.md](rq.md) | Plan date: 31-12-2026
 
 **Goal:** Same network par na device connect kari ne nakki kari shakay ke kaya device nu mic (input) ane kaya device nu speaker (output) vaparvu.
@@ -82,7 +83,7 @@ Ek vaar connect thaya pachi app **background ma chalu rahe** 6e. Window bandh ka
 
 ```text
 ┌──────────────────────────────────────────┐
-│  AudioLink                    [settings] │
+│  SoundSetu                    [settings] │
 │                                          │
 │  [laptop] My PC  ───────  [phone] Pixel  │
 │                Connected                 │
@@ -131,7 +132,7 @@ Aa OS na niyam 6e, code thi badli shakay nahi.
 | UI | Flutter | Ek codebase thi pancheya platform |
 | Audio + network core | Rust | Real-time audio ma garbage collector na pause nathi |
 | Flutter ↔ Rust | flutter_rust_bridge (cargokit backend) | Default backend. Native-assets backend mate haju beta codegen joye |
-| Mic/speaker access | cpal | WASAPI, CoreAudio, AAudio, PipeWire/PulseAudio/ALSA support. Minimum Rust 1.85 (PulseAudio mate 1.88) |
+| Mic/speaker access | cpal; Windows na virtual mic mate sidhu WASAPI | cpal ma WASAPI, CoreAudio, AAudio, PipeWire/PulseAudio/ALSA support. VB-CABLE no delay ghatadva joye e low-latency mode cpal nathi aaptu |
 | Codec | Opus, sathe PCM lossless option | Ochi latency ane sari quality |
 | Transport | QUIC (quinn): stream = control, datagram = audio | Encryption built-in; audio packet khovay to atke nahi |
 | Discovery | Bonsoir (mDNS) | OS nu Bonjour/NSD vapre 6e; iOS par raw multicast mate Apple ni special permission joye |
@@ -139,7 +140,7 @@ Aa OS na niyam 6e, code thi badli shakay nahi.
 | Windows virtual mic | VB-CABLE | App sathe bundle karvani chhut 6e (sharato niche) |
 | macOS virtual mic | BlackHole | App GPL-3.0 hoy to free |
 | Linux virtual mic | PipeWire/PulseAudio null-sink + remap-source | Driver ni jarur nathi |
-| Echo cancel | Mobile par OS nu AEC, PC par `sonora` (WebRTC AEC3 no Rust port) | `sonora` navu 6e (0.1), etle Phase 0 ma test |
+| Echo cancel | Mobile par OS nu AEC, PC par `sonora` (WebRTC AEC3 no Rust port) | Phase 0 ma test karyu, kaam kare 6e (0.3) |
 | Icons | Phosphor Icons | Ek j premium family, badhi screen par same style |
 | CI/Release | GitHub Actions | Mac na hoy to pan macOS/iOS build bani shake |
 
@@ -149,7 +150,7 @@ Aa OS na niyam 6e, code thi badli shakay nahi.
 
 ### Mahatvana design nirnay
 
-1. **Virtual mic hamesha ek j rahe.** Zoom/Meet ma user ek vaar AudioLink nu mic select kare. Pachi engine piche thi source badle (PC mic ↔ mobile mic). Etle call chalu hoy tyare pan switch thay, ane phone disconnect thay to call app nu mic khovatu nathi.
+1. **Virtual mic hamesha ek j rahe.** Zoom/Meet ma user ek vaar virtual mic select kare (Windows ma e "CABLE Output" name thi dekhay, kem ke VB-CABLE nu name badlvani chhut nathi; app aa spasht batave). Pachi engine piche thi source badle (PC mic ↔ mobile mic). Etle call chalu hoy tyare pan switch thay, ane phone disconnect thay to call app nu mic khovatu nathi.
 2. **Driver faqt jarur pade tyare.** "Speaker only" ma VB-CABLE/BlackHole joitu nathi. User pehli vaar mic vali mode dabave tyare j install puchhvu.
 3. **Connect vakhte j phone ni audio service sharu karvi.** Android ane iOS phone locked hoy tyare navu mic sharu karva deta nathi. App khulli hoy tyare session taiyar rakhvathi pachi PC thi mode badli shakay. Mic permission pehli vaar mic vali mode vakhte j mangvi; permission na hoy to faqt speaker service chale. Spike F ma sabit karvu.
 4. **Main device j route no malik.** Banne device thi request aave, pan Main j apply kare ane `revision` number vadhare. Etle ek sathe 2 jagya thi badlo to pan gotalo na thay.
@@ -168,7 +169,7 @@ Aa target 6e, haju mapela nathi. Phase 5 ma sacha device par mapashe.
 
 | Mode | Codec | Frame | Target latency (sara 5 GHz Wi-Fi par) |
 |---|---|---|---|
-| Voice | Opus mono 64 kbps + noise/echo cancel | 10 ms | ≤ 80 ms |
+| Voice | Opus mono 64 kbps + noise/echo cancel | 10 ms | ≤ 80 ms; PC na virtual mic sudhi ≤ 130 ms |
 | Balanced (default) | Opus stereo 160 kbps | 10 ms | ≤ 80 ms |
 | Music | Opus stereo 256 kbps | 10 ms | ≤ 120 ms |
 | Lossless | PCM 48 kHz/16-bit stereo, 1.5 Mbps | 5 ms | ≤ 100 ms |
@@ -184,6 +185,7 @@ Aa target 6e, haju mapela nathi. Phase 5 ma sacha device par mapashe.
 ```text
 audio-input-output-networck/
 ├── rq.md, PLAN.md, README.md, LICENSE
+├── branding/                   # logo files
 ├── docs/plans/                 # darek phase no task-level plan
 ├── docs/adr/                   # technical decisions ane spike results
 ├── app/                        # Flutter app
@@ -295,24 +297,26 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 | Tool | Halat | Karvanu |
 |---|---|---|
 | Flutter 3.44.8, Java 21, adb, Git, Node | OK | Kai nahi |
-| Rust 1.83 | Junu | `rustup update stable` |
-| Visual Studio 2022 | C++ components baki | Installer ma "Desktop development with C++" (CMake sathe) |
-| Android licenses | Baki | `flutter doctor --android-licenses` |
-| GitHub CLI | Nathi | `winget install GitHub.cli`, pachi `gh auth login` |
+| Rust 1.101 | OK, update thayu | Kai nahi |
+| Visual Studio 2022 C++ + CMake | OK, install thayu | Kai nahi |
+| Android licenses | OK | Kai nahi |
+| GitHub CLI | Install thayu, login baki | `gh auth login` |
+| VB-CABLE | OK, restart pachi chale 6e | Kai nahi |
 | Android phone | Joye | USB debugging on karvu; Android 10+ hoy to saru |
 
 **Tasks**
 
-- [ ] Uparna tools set karva, `flutter doctor` clean karvu
-- [ ] `git init`, `.gitignore`, `LICENSE`, project structure
-- [ ] `ci.yml`: Rust tests, Flutter tests, ane Windows + Android no khali build
-- [ ] **Spike A, virtual mic:** Rust thi tone VB-CABLE ma nakhvo, Windows Voice Recorder ma sambhalavo joye
-- [ ] **Spike B, system sound:** Windows no sound pakadvo ane te j vakhte PC speaker shant rakhva. Mute karvathi capture pan band thay ke nahi te darek driver par alag 6e. Kram: (1) endpoint mute, (2) process loopback API (Windows 10 support alag thi check karvu), (3) default output virtual device par. Rasto 3 ma driver joye, etle e j bache to "Speaker only driver vagar" nu vachan badalvu pade
-- [ ] **Spike C, Android latency:** phone mic → PC, cpal/AAudio thi latency mapvi
-- [ ] **Spike D, echo:** `sonora` Windows par build thay ane echo ghatade te check karvu
-- [ ] **Spike E, network:** quinn datagram thi 30 minute audio, loss ane jitter ni nondh
-- [ ] **Spike F, locked phone:** phone lock hoy tyare PC thi mode badli ne mic sharu thay ke nahi (Android)
-- [ ] Results `docs/adr/` ma lakhva
+- [x] Uparna tools set karva, `flutter doctor` clean karvu
+- [x] `.gitignore`, project structure, Flutter app + Rust core jodayela (Windows par test pass, Android APK bane 6e)
+- [ ] `LICENSE` (Section 10, prashna 3)
+- [x] `ci.yml` lakhi (GitHub par push pachi pehli vaar chalse): Rust tests, Flutter tests, ane Windows + Android no khali build
+- [x] **Spike A, virtual mic (pass, navo target):** VB-CABLE pote lagbhag 70 ms le 6e (Windows low-latency mode sathe; normal ma 100+). Etle mic mate target 130 ms karyo
+- [x] **Spike B, system sound (pass):** mute ane volume 0 ma pan capture barabar, banne API thi. Aa ek PC par check thayu 6e, etle bija hardware par pan jovu. Mul prashna: Windows no sound pakadvo ane te j vakhte PC speaker shant rakhva. Mute karvathi capture pan band thay ke nahi te darek driver par alag 6e. Kram: (1) endpoint mute, (2) process loopback API (Windows 10 support alag thi check karvu), (3) default output virtual device par. Rasto 3 ma driver joye, etle e j bache to "Speaker only driver vagar" nu vachan badalvu pade
+- [x] **Spike C, Android latency (pass):** phone mic 11 ms; PC speaker thi phone mic ane pachu 94 ms. cpal/AAudio sathe Phase 2 ma farithi mapvu
+- [x] **Spike D, echo (nakli avaj par pass):** `sonora` 0.3 Windows par build thay 6e, 43 dB+ echo ghatade 6e. Banne sathe bole tyare maro avaj 5 dB dhimo thay 6e, Phase 5 ma sacha room ma sudharvu. Mul test: `sonora` Windows par build thay ane echo ghatade te check karvu
+- [x] **Spike E, network (nakli kharab Wi-Fi par pass):** default QUIC setting ma delay 3 second sudhi jaay 6e, etle fixed send window + nano send buffer j vaparvu; tema 99% packet 18 ms ma. 30 minute sacha Wi-Fi no test Phase 2 ma. Mul test: quinn datagram thi 30 minute audio, loss ane jitter ni nondh
+- [x] **Spike F, locked phone (pass, Samsung Android 17):** lock hoy tyare mic 0.3 second ma sharu thayu. Xiaomi/OPPO/vivo par Phase 6 ma jovu. Mul test: phone lock hoy tyare PC thi mode badli ne mic sharu thay ke nahi (Android)
+- [x] Results: [docs/adr/0001-phase-0-spikes.md](docs/adr/0001-phase-0-spikes.md)
 
 **Done kyare:** Spike A, B, C ane F pass. Koi fail thay to aagal vadhta pahela plan badalvo.
 
@@ -322,13 +326,17 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 
 **Hetu:** Premium, classic ane saral UI, code pahela nakki.
 
-- [ ] App name, logo ane app icon
-- [ ] Design tokens: 1 accent color, light + dark theme, typography, 8 px spacing
-- [ ] Screens: Onboarding, Devices, Pairing, Main (routing), Settings, Error/Empty states
-- [ ] Mobile layout (1 column) ane desktop layout (2 column + tray menu)
-- [ ] Icon mapping: laptop, phone, mic, speaker, wifi, lock (badha Phosphor)
-- [ ] UI text: simple English, pachi Gujarati ane Hindi
-- [ ] Flutter ma `theme/` ane component gallery
+- [x] App name: SoundSetu
+- [x] Logo: [logo-icon.svg](branding/logo-icon.svg), [logo-mono.svg](branding/logo-mono.svg)
+- [x] Logo mathi Android adaptive icon, Windows `.ico` (16-256 px), ane 16 px tray mate [logo-tray.svg](branding/logo-tray.svg)
+- [x] Design tokens: [tokens.dart](app/lib/theme/tokens.dart), light + dark. Marigold no arth ek j: "aa device avaj laave 6e"
+- [x] Screens: Welcome, Devices, Pairing, Main, Settings, mic/speaker chooser, driver setup, Muted/Reconnecting/Disconnected
+- [x] Mobile layout (1 column) ane desktop layout (2 column). Tray menu Phase 4A ma banse
+- [x] Icon mapping: `SetuIcons` in [common.dart](app/lib/widgets/common.dart). Phosphor na font app ma j 6e, kem ke `phosphor_flutter` package Flutter 3.44 sathe compile nathi thatu
+- [x] UI text: faqt simple English
+- [x] Alag component gallery ni jagya e badhi screens na photo: [docs/design/screens](docs/design/screens) (`app/tool/screenshots_test.dart` thi fari bane 6e)
+- [x] Tests: contrast WCAG AA, ane darek screen phone, nana phone + mota text, ane desktop par tute nahi
+- [ ] Design par tamaru approval
 
 **Done kyare:** Tame design approve karo, ane text contrast WCAG AA pass thay.
 
@@ -344,7 +352,7 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 - [ ] Jitter buffer: kram bahar na packet, khovayela packet (Opus PLC), adaptive size
 - [ ] Clock drift correction (adaptive resampling)
 - [ ] `net`: QUIC connection, datagram audio
-- [ ] `cli`: `audiolink-cli send` ane `audiolink-cli receive`
+- [ ] `cli`: `soundsetu-cli send` ane `soundsetu-cli receive`
 - [ ] Automated test: sine wave mokalvo, 2% loss nakhvo, malela audio ni quality tapasvi
 
 **Done kyare:** 2 PC vachche, athva ek PC par 2 process vachche, 30 minute audio tutya vagar chale ane badha tests pass.
@@ -355,7 +363,7 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 
 **Hetu:** Device potani mele dekhay ane faqt manya device j connect thay.
 
-- [ ] Bonsoir thi `_audiolink._udp` advertise ane discover
+- [ ] Bonsoir thi `_soundsetu._udp` advertise ane discover
 - [ ] QR pairing: IP, port, certificate fingerprint ane one-time token
 - [ ] 6-digit code pairing SPAKE2 thi, jethi network par code guess na thai shake; 5 khota prayatna pachi block
 - [ ] Trusted devices store karva, "Forget device" option; private key OS na secure storage ma
@@ -390,6 +398,7 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 #### 4B: Call ane Mic only (`v0.2-alpha`)
 
 - [ ] Windows: VB-CABLE install flow, pehli vaar mic mode dabave tyare (credit, donation link ane restart message sathe)
+- [ ] Windows: VB-CABLE install default speaker/mic badli nakhe 6e (Phase 0 ma jovayu). Install pahela save karva, pachi ane restart pachi pachu lavva
 - [ ] Virtual mic no source badalvo: PC mic ↔ mobile mic, call chalu hoy tyare
 - [ ] Windows: default mic set karvu, ane app bandh ke crash thay to **junu setting pachu lavvu**
 - [ ] One-tap modes, chhelli mode yaad rakhvi
@@ -434,7 +443,6 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 - [ ] Animation: device connect, level meter, route change (reduce-motion support sathe)
 - [ ] Keyboard navigation, screen reader labels, moto font
 - [ ] 2 thi vadhu device mathi pasandgi (ek samaye 1 input, 1 output)
-- [ ] Gujarati ane Hindi language
 - [ ] Security review: pairing, packet parsing, permissions
 - [ ] Packet parser nu fuzz testing
 - [ ] Niche na test matrix pramane puro test
@@ -570,8 +578,8 @@ GitHub mate alag MCP ni jarur nathi, `gh` CLI puratu 6e.
 
 | # | Prashna | Default (jawab na aapo to) | Kyare joye |
 |---|---|---|---|
-| 1 | GitHub username/organization ane repo name? | Local git thi sharu | Phase 0 (block nathi kartu) |
-| 2 | App nu final name? | `AudioLink` working name | Phase 1 |
+| 1 | GitHub repo? | **Nakki:** `romikamreliya/soundsetu` | - |
+| 2 | App nu final name? | **Nakki: SoundSetu.** Play Store ane trademark check baki | Pehli public alpha pahela (4A) |
 | 3 | Project public open source rakhvo? | Ha, GPL-3.0; pachi Mac no BlackHole free vapray | Pehli public alpha pahela (4A) |
 | 4 | Google verified developer account ($25) levu 6e? | Test sudhi free limited account (50 device). Public release mate $25 valu levani bhalaman | Phase 7 |
 | 5 | Asli Mac 6e test mate? | Nathi em maniye, beta label | Phase 8 |
@@ -620,4 +628,4 @@ Aa saru 6e pan v1 ne modu ane agharu banave, etle jaani joi ne bahar rakhyu 6e.
 - [Android playback capture](https://developer.android.com/media/platform/av-capture) | [Android developer verification](https://developer.android.com/developer-verification/guides) | [Account fees ane limits](https://support.google.com/android-developer-console/answer/16561738?hl=en)
 - [Apple multicast entitlement](https://developer.apple.com/news/?id=0oi77447) | [TestFlight](https://testflight.apple.com/) | [AltStore](https://en.wikipedia.org/wiki/AltStore)
 
-**Haju verify karvanu:** iOS par bija apps no sound pakadvani puri limit (Apple no spasht jawab na malyo, etle v1 bahar), `sonora` no Windows build, ane Apple ni hal ni $99 fee.
+**Haju verify karvanu:** iOS par bija apps no sound pakadvani puri limit (Apple no spasht jawab na malyo, etle v1 bahar), ane Apple ni hal ni $99 fee.

@@ -19,3 +19,7 @@ platform:
 - android, ios, windows, mac, ubantu
 
 
+language english j rakha je. plan ma jo aa changes kar vo pade am hoy to kari deje.
+plan ma aa pan mantion kar je ke UI and UX premium and classic rakhe. icon pan premium and classic.
+android and windows ma te kay technology use kar 6o ?
+me mobile connect karo 6e tare testing karvu hoy to SM E156B (RZCX61XLHWY).

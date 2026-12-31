@@ -1,0 +1,30 @@
+# Rust
+target/
+
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+
+# Android
+**/android/.gradle/
+**/android/local.properties
+**/android/key.properties
+*.jks
+*.keystore
+
+# Editors and OS
+.idea/
+.vs/
+.DS_Store
+Thumbs.db
+
+# Secrets and local files
+.env
+*.pfx
+*.p12
+*.log
+*.wav

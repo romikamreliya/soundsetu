@@ -1,0 +1,10 @@
+[package]
+name = "echo-spike"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+sonora = "0.3.0"
+
+[workspace]
