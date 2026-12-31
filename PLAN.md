@@ -61,6 +61,7 @@ Ek vaar connect thaya pachi app **background ma chalu rahe** 6e. Window bandh ka
 | Mic test ane Speaker test | Call pahela 5 second ma check | 4 |
 | Global mute shortcut (PC) | Koi pan app ma hoy to pan ek key thi mute | 4 |
 | Phone disconnect thay to | 5 second reconnect try, pachi notification ma "PC mic/speaker vapro" button | 4 |
+| "Connection lost" screen | Banne device ek network par na hoy, network bandh hoy ke bija device ni app bandh hoy: karan, shu karvu, "Try again" | UI 1, jodan 3-4 |
 | Connection health | "Saru / Madhyam / Kharab" ane sudharva ni ek salah | 5 |
 | Diagnostics export | Problem report karvu saral; ema audio kadi na hoy | 5 |
 
@@ -331,12 +332,13 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 - [x] Logo mathi Android adaptive icon, Windows `.ico` (16-256 px), ane 16 px tray mate [logo-tray.svg](branding/logo-tray.svg)
 - [x] Design tokens: [tokens.dart](app/lib/theme/tokens.dart), light + dark. Marigold no arth ek j: "aa device avaj laave 6e"
 - [x] Screens: Welcome, Devices, Pairing, Main, Settings, mic/speaker chooser, driver setup, Muted/Reconnecting/Disconnected
+- [x] "Connection lost" screen: 3 karan (alag network, network nathi, app bandh), "Try again", "Choose another device", "Use PC mic and speaker"
 - [x] Mobile layout (1 column) ane desktop layout (2 column). Tray menu Phase 4A ma banse
 - [x] Icon mapping: `SetuIcons` in [common.dart](app/lib/widgets/common.dart). Phosphor na font app ma j 6e, kem ke `phosphor_flutter` package Flutter 3.44 sathe compile nathi thatu
 - [x] UI text: faqt simple English
 - [x] Alag component gallery ni jagya e badhi screens na photo: [docs/design/screens](docs/design/screens) (`app/tool/screenshots_test.dart` thi fari bane 6e)
 - [x] Tests: contrast WCAG AA, ane darek screen phone, nana phone + mota text, ane desktop par tute nahi
-- [ ] Design par tamaru approval
+- [x] Design par tamaru approval (31-12-2026)
 
 **Done kyare:** Tame design approve karo, ane text contrast WCAG AA pass thay.
 
@@ -346,14 +348,19 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 
 **Hetu:** UI vagar, command line thi ek device no audio bija par vage.
 
-- [ ] `protocol`: `Control` ane `AudioPacket` encode/decode, version check, kharab packet na tests
-- [ ] `audio`: device list, capture, playback, lock-free ring buffer
-- [ ] Opus encode/decode, charey quality mode
-- [ ] Jitter buffer: kram bahar na packet, khovayela packet (Opus PLC), adaptive size
-- [ ] Clock drift correction (adaptive resampling)
-- [ ] `net`: QUIC connection, datagram audio
-- [ ] `cli`: `soundsetu-cli send` ane `soundsetu-cli receive`
-- [ ] Automated test: sine wave mokalvo, 2% loss nakhvo, malela audio ni quality tapasvi
+- [x] `protocol`: `Control` (JSON) ane `AudioPacket` (binary) encode/decode, version check, kharab packet na tests
+- [x] `audio`: device list, capture (mic ane system sound), playback, lock-free ring buffer
+- [x] Opus encode/decode, charey quality mode
+- [x] Jitter buffer: kram bahar na packet, khovayela packet, network pramane potani mele badlati size
+- [x] Clock drift correction (adaptive resampling)
+- [x] `net`: QUIC connection, datagram audio, certificate fingerprint check
+- [x] `cli`: `soundsetu-cli send`, `receive`, `devices`; [phone-mic.sh](core/cli/phone-mic.sh) thi phone nu mic PC par sambhalay
+- [x] Automated test: sine wave mokalvo, 2% loss nakhvo, malela audio ni quality tapasvi
+- [ ] 30 minute no test
+- [x] Sacha Wi-Fi par phone nu mic PC sudhi (ChatGPT voice sathe pan chalyu)
+- [x] Sacha Wi-Fi par PC no avaj phone na speaker sudhi, mic sathe ek saathe (Android par AAudio sidhu)
+- [x] Buffer Wi-Fi na nana atkav (50-200 ms) yaad rakhe, jethi dar vakhte avaj na tute
+- Results: [docs/adr/0002-audio-core.md](docs/adr/0002-audio-core.md)
 
 **Done kyare:** 2 PC vachche, athva ek PC par 2 process vachche, 30 minute audio tutya vagar chale ane badha tests pass.
 
@@ -371,7 +378,7 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 - [ ] Manual IP entry
 - [ ] Auto reconnect (Wi-Fi jaay ne pacho aave)
 - [ ] Permissions: Android notification, mic ane local network, Windows Firewall rule
-- [ ] Spasht error: "Alag network par 6o", "Router device ne block kare 6e"
+- [ ] Network sachu tapasi ne "Connection lost" screen batavvi: `offline`, `notFound`, `closed` (screen taiyar 6e), ane "Router device ne block kare 6e"
 
 **Done kyare:** Navu device 30 second ma pair thay, pair thayelu device 3 second ma pachu jode, ane ajanyu device connect na thai shake.
 

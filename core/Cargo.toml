@@ -1,9 +1,28 @@
 [workspace]
 resolver = "2"
-members = ["engine"]
+members = ["protocol", "audio", "net", "engine", "cli"]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.91"
 publish = false
+
+[workspace.dependencies]
+anyhow = "1.0.105"
+tokio = { version = "1.55.1", features = ["rt-multi-thread", "macros", "time", "net", "sync", "io-util"] }
+soundsetu-protocol = { path = "protocol" }
+soundsetu-audio = { path = "audio" }
+soundsetu-net = { path = "net" }
+soundsetu-engine = { path = "engine" }
+
+# Audio must keep up in debug builds too. Opus is C code translated to Rust and relies on
+# wrapping arithmetic.
+[profile.dev.package."*"]
+opt-level = 3
+# these do the signal processing; the workspace members are not covered by "*"
+[profile.dev.package.soundsetu-audio]
+opt-level = 3
+[profile.dev.package.unsafe-libopus]
+opt-level = 3
+overflow-checks = false

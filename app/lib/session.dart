@@ -4,6 +4,18 @@ enum DeviceKind { pc, phone }
 
 enum LinkState { connected, reconnecting, lost }
 
+/// Why the other device cannot be reached.
+enum LostReason {
+  /// This device has no network at all.
+  offline,
+
+  /// There is a network, but the other device does not answer on it.
+  notFound,
+
+  /// The other device said goodbye.
+  closed,
+}
+
 enum LinkHealth { good, fair, poor }
 
 enum AudioMode { call, micOnly, speakerOnly }
@@ -64,7 +76,13 @@ class Session extends ChangeNotifier {
   Endpoint get mic => _mic;
   Endpoint get speaker => _speaker;
 
+  Device get here => thisIs == DeviceKind.pc ? pc : phone;
+  Device get other => thisIs == DeviceKind.pc ? phone : pc;
+
   LinkState link = LinkState.connected;
+
+  /// Only meaningful while [link] is lost.
+  LostReason lostReason = LostReason.notFound;
   LinkHealth health = LinkHealth.good;
   Quality quality = Quality.balanced;
   bool muted = false;
@@ -102,6 +120,8 @@ class Session extends ChangeNotifier {
     _speaker = Endpoint(pc, pc.portsFor(mic: false).first);
     notifyListeners();
   }
+
+  void retry() => update(() => link = LinkState.reconnecting);
 
   void update(VoidCallback change) {
     change();

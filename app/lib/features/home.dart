@@ -4,6 +4,7 @@ import '../session.dart';
 import '../theme/tokens.dart';
 import '../widgets/bridge.dart';
 import '../widgets/common.dart';
+import 'connection_lost.dart';
 import 'settings.dart';
 
 /// Main screen: the bridge, three modes, and the exact mic and speaker.
@@ -21,15 +22,6 @@ class HomeScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           BridgePanel(session: session),
-          if (session.link == LinkState.lost) ...[
-            const SizedBox(height: Gap.m),
-            Notice(
-              icon: SetuIcons.warning,
-              text: '${session.phone.name} is disconnected. No sound is being sent.',
-              action: 'Use PC mic and speaker',
-              onAction: session.usePcAudio,
-            ),
-          ],
           const SizedBox(height: Gap.m),
           _Actions(session: session, onDisconnect: onDisconnect),
         ],
@@ -55,24 +47,26 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(width: Gap.s),
           ],
         ),
-        body: PageBody(
-          maxWidth: wide ? 1040 : 560,
-          children: [
-            if (wide)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        body: session.link == LinkState.lost
+            ? ConnectionLost(session: session, onDisconnect: onDisconnect)
+            : PageBody(
+                maxWidth: wide ? 1040 : 560,
                 children: [
-                  Expanded(child: status),
-                  const SizedBox(width: Gap.l),
-                  Expanded(child: choices),
+                  if (wide)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: status),
+                        const SizedBox(width: Gap.l),
+                        Expanded(child: choices),
+                      ],
+                    )
+                  else ...[
+                    status,
+                    choices,
+                  ],
                 ],
-              )
-            else ...[
-              status,
-              choices,
-            ],
-          ],
-        ),
+              ),
       );
     },
   );
@@ -86,9 +80,6 @@ class _Actions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = session.muted;
-    if (session.link == LinkState.lost) {
-      return OutlinedButton(onPressed: onDisconnect, child: const Text('Choose another device'));
-    }
     if (!session.mic.onPhone) {
       return OutlinedButton(onPressed: onDisconnect, child: const Text('Disconnect'));
     }

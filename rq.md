@@ -23,3 +23,6 @@ language english j rakha je. plan ma jo aa changes kar vo pade am hoy to kari de
 plan ma aa pan mantion kar je ke UI and UX premium and classic rakhe. icon pan premium and classic.
 android and windows ma te kay technology use kar 6o ?
 me mobile connect karo 6e tare testing karvu hoy to SM E156B (RZCX61XLHWY).
+
+
+connect thaya pasi ni scrren ma je logo ma vache nu je animation 6e aa jo avaj ave ke jay to animation thavu joye na kar na thavu joye to user ne khabar pade.

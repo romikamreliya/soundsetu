@@ -108,6 +108,28 @@ void main() {
     expect((s.muted, s.micMuted), (true, false));
   });
 
+  testWidgets('losing the other device shows why, and trying again goes back', (tester) async {
+    final s = Session.sample();
+    var left = 0;
+    await showScreen(tester, HomeScreen(session: s, onDisconnect: () => left++), phoneSize);
+    s.update(() => s.link = LinkState.lost);
+    await tester.pumpAndSettle();
+    expect(find.text('Connection lost'), findsOneWidget);
+    expect(find.textContaining('not on the same network'), findsOneWidget);
+    expect(find.text('Mute mic'), findsNothing);
+    await tester.ensureVisible(find.text('Try again'));
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Connection lost'), findsNothing);
+    expect(find.text('Reconnecting…'), findsOneWidget);
+
+    s.update(() => s.link = LinkState.lost);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Use PC mic and speaker'));
+    await tester.tap(find.text('Use PC mic and speaker'));
+    expect((s.mode, left), (null, 1));
+  });
+
   testWidgets('first start leads to pairing', (tester) async {
     await tester.pumpWidget(SoundSetuApp(session: Session.sample(thisIs: DeviceKind.phone)));
     await tester.tap(find.text('Find devices'));

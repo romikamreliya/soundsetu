@@ -12,8 +12,8 @@ import 'package:soundsetu/theme/theme.dart';
 const phoneSize = Size(390, 844);
 const desktopSize = Size(1080, 720);
 
-Widget _home(void Function(Session s) change) {
-  final s = Session.sample();
+Widget _home(void Function(Session s) change, {DeviceKind thisIs = DeviceKind.pc}) {
+  final s = Session.sample(thisIs: thisIs);
   change(s);
   return HomeScreen(session: s, onDisconnect: () {});
 }
@@ -43,7 +43,18 @@ final screens = <String, Widget Function()>{
   'home-mic-only': () => _home((s) => s.setMode(AudioMode.micOnly)),
   'home-muted': () => _home((s) => s.muted = true),
   'home-reconnecting': () => _home((s) => s.link = LinkState.reconnecting),
-  'home-lost': () => _home((s) => s.link = LinkState.lost),
+  'lost-not-found': () => _home((s) => s.link = LinkState.lost),
+  'lost-on-the-phone': () => _home((s) => s.link = LinkState.lost, thisIs: DeviceKind.phone),
+  'lost-offline': () => _home(
+    (s) => s
+      ..link = LinkState.lost
+      ..lostReason = LostReason.offline,
+  ),
+  'lost-closed': () => _home(
+    (s) => s
+      ..link = LinkState.lost
+      ..lostReason = LostReason.closed,
+  ),
   'home-speaker-only': () => _home((s) => s.setMode(AudioMode.speakerOnly)),
   'choose-mic': () => Scaffold(body: PortSheet(session: _s, mic: true)),
   'mic-driver': () => const Scaffold(body: MicDriverDialog()),
