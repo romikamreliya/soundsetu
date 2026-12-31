@@ -7,6 +7,8 @@
 
 **Architecture:** Badha platform mate ek Flutter app (UI), ane audio + network mate ek shared Rust core. Device ek bija sathe sidha LAN par vaat kare 6e; vachche koi cloud server nathi. PC ni bija apps (Zoom, Meet, Discord) ne remote mic dekhay te mate virtual audio device vaparay 6e.
 
+**Atyarnu focus:** Windows + Android. `v1.0` aa 2 platform mate j release thase. Ubuntu, macOS ane iOS pachi umerase; core pahela thi j cross-platform rahese, etle farithi lakhvu nahi pade.
+
 **Tech stack:** Flutter, Rust, flutter_rust_bridge, cpal, Opus, QUIC (quinn), mDNS (Bonsoir), GitHub Actions.
 
 ---
@@ -118,7 +120,7 @@ Aa OS na niyam 6e, code thi badli shakay nahi.
 - Mobile Main hoy to PC nu mic WhatsApp call jeva apps ma vapri **nahi** shakay.
 - Android system sound ma media ane game no audio aave, call no audio nahi. Darek vaar permission pan mange.
 
-**v1 scope:** Main device = Windows, macOS ke Ubuntu. Android ane iPhone mic/speaker tarike. Android no media sound PC par mokalvo e v1.1 feature 6e.
+**v1.0 scope:** Main device = Windows PC. Mic/speaker device = Android phone. Baki na platform Phase 8 ane 9 ma.
 
 ---
 
@@ -156,7 +158,7 @@ Aa OS na niyam 6e, code thi badli shakay nahi.
 ### License sharato
 
 - **VB-CABLE:** package jem 6e tem j mukvu, user ne dekhay ke aa VB-Audio nu donationware 6e, ane www.vb-cable.com no ullekh karvo. Professional use mate license kharidvu pade. Install pachi PC restart joye.
-- **BlackHole:** GPL-3.0. Etle aakho project **GPL-3.0 open source** rakhvani bhalaman 6e. Closed source rakhvu hoy to emni pase thi alag license levu pade.
+- **BlackHole (faqt macOS, Phase 8):** GPL-3.0. Aa vaparvu hoy to app pan **GPL-3.0 open source** joye; closed source mate emni pase thi alag license levu pade. Windows + Android v1.0 ne aa asar kartu nathi.
 
 ---
 
@@ -267,7 +269,9 @@ pub struct AudioPacket {
 
 ## 6. Phases
 
-Kram: **0 → 1 → 2 → 3 → 4 (pehlu vaparva layak version) → 5 → 6 → 7 → 8 → 9**
+**Atyare (Windows + Android):** 0 Setup → 1 Design → 2 Rust core → 3 Pairing → 4 MVP → 5 Quality → 6 Polish + QA → 7 Release `v1.0`
+
+**Pachi:** 8 Ubuntu + macOS → 9 iOS
 
 Phase 1 (design) ane Phase 2 (Rust core) ek sathe chali shake, kem ke banne alag files 6e.
 
@@ -278,9 +282,9 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 | `v0.1-alpha` | Windows + Android, Speaker only (driver vagar) | 4A |
 | `v0.2-alpha` | Call ane Mic only, banne example | 4B |
 | `v0.3-beta` | Echo cancel, noise suppression, stable latency | 5 |
-| `v0.4-beta` | Ubuntu ane macOS | 6 |
-| `v0.5-beta` | iPhone | 7 |
-| `v1.0` | Polish, full QA, badha platform | 8, 9 |
+| **`v1.0`** | **Windows + Android, polish ane full QA sathe** | 6, 7 |
+| `v1.1` | Ubuntu ane macOS | 8 |
+| `v1.2` | iPhone | 9 |
 
 ### Phase 0: Setup ane risk testing
 
@@ -295,23 +299,22 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 | Visual Studio 2022 | C++ components baki | Installer ma "Desktop development with C++" (CMake sathe) |
 | Android licenses | Baki | `flutter doctor --android-licenses` |
 | GitHub CLI | Nathi | `winget install GitHub.cli`, pachi `gh auth login` |
-| Ubuntu (WSL2) | Installed | Linux build mate chale; audio test mate asli Ubuntu/VM joye |
-| Mac | Aa PC par na bane | GitHub Actions build kare, pan test mate asli Mac joye |
+| Android phone | Joye | USB debugging on karvu; Android 10+ hoy to saru |
 
 **Tasks**
 
 - [ ] Uparna tools set karva, `flutter doctor` clean karvu
 - [ ] `git init`, `.gitignore`, `LICENSE`, project structure
-- [ ] `ci.yml`: Rust tests, Flutter tests, ane pancheya platform no khali build
+- [ ] `ci.yml`: Rust tests, Flutter tests, ane Windows + Android no khali build
 - [ ] **Spike A, virtual mic:** Rust thi tone VB-CABLE ma nakhvo, Windows Voice Recorder ma sambhalavo joye
 - [ ] **Spike B, system sound:** Windows no sound pakadvo ane te j vakhte PC speaker shant rakhva. Mute karvathi capture pan band thay ke nahi te darek driver par alag 6e. Kram: (1) endpoint mute, (2) process loopback API (Windows 10 support alag thi check karvu), (3) default output virtual device par. Rasto 3 ma driver joye, etle e j bache to "Speaker only driver vagar" nu vachan badalvu pade
 - [ ] **Spike C, Android latency:** phone mic → PC, cpal/AAudio thi latency mapvi
 - [ ] **Spike D, echo:** `sonora` Windows par build thay ane echo ghatade te check karvu
 - [ ] **Spike E, network:** quinn datagram thi 30 minute audio, loss ane jitter ni nondh
-- [ ] **Spike F, locked phone:** phone lock hoy tyare PC thi mode badli ne mic sharu thay ke nahi (Android have, iPhone Phase 7 pahela)
+- [ ] **Spike F, locked phone:** phone lock hoy tyare PC thi mode badli ne mic sharu thay ke nahi (Android)
 - [ ] Results `docs/adr/` ma lakhva
 
-**Done kyare:** Spike A, B, C ane F (Android) pass. Koi fail thay to aagal vadhta pahela plan badalvo.
+**Done kyare:** Spike A, B, C ane F pass. Koi fail thay to aagal vadhta pahela plan badalvo.
 
 ---
 
@@ -359,7 +362,7 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 - [ ] PC app ma "Phone app download karo" QR, je GitHub Release khole
 - [ ] Manual IP entry
 - [ ] Auto reconnect (Wi-Fi jaay ne pacho aave)
-- [ ] Permissions: iOS Local Network, Android notification ane mic, Windows Firewall rule
+- [ ] Permissions: Android notification, mic ane local network, Windows Firewall rule
 - [ ] Spasht error: "Alag network par 6o", "Router device ne block kare 6e"
 
 **Done kyare:** Navu device 30 second ma pair thay, pair thayelu device 3 second ma pachu jode, ane ajanyu device connect na thai shake.
@@ -426,34 +429,7 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 
 ---
 
-### Phase 6: Ubuntu ane macOS
-
-- [ ] Ubuntu: PipeWire/PulseAudio virtual source ane monitor capture, app bandh thay tyare safai
-- [ ] Ubuntu: `.deb` ane AppImage, Wayland tray check
-- [ ] macOS: BlackHole install flow
-- [ ] macOS: Core Audio tap thi system sound, "mute when tapped" option sathe
-- [ ] macOS: permission na aape to error nathi aavto, faqt silence aave 6e; etle silence detect kari ne guide batavvi
-- [ ] macOS: menu bar icon, DMG
-- [ ] Banne: window bandh karya pachi background ma chalu rahe. Ubuntu GNOME ma tray na dekhay to app farithi kholva thi chalu connection j dekhay
-
-**Done kyare:** Example 1 ane 2 asli Ubuntu ane asli Mac par pass, window bandh hoy to pan.
-
----
-
-### Phase 7: iOS
-
-- [ ] AVAudioSession: mic + speaker, route change, call aave tyare pause/resume
-- [ ] Background audio mode, phone lock hoy to pan mic ane speaker chalu
-- [ ] Phone call ke Siri pachi audio resume; resume na thay to notification thi user ne janavvu
-- [ ] Local Network permission ane Bonjour service declaration
-- [ ] iPhone nu voice processing (echo cancel)
-- [ ] Unsigned `.ipa` build ane install guide
-
-**Done kyare:** Asli iPhone sathe Example 1 ane 2 pass, screen lock hoy to pan.
-
----
-
-### Phase 8: Premium polish ane full QA
+### Phase 6: Premium polish ane full QA (Windows + Android)
 
 - [ ] Animation: device connect, level meter, route change (reduce-motion support sathe)
 - [ ] Keyboard navigation, screen reader labels, moto font
@@ -465,18 +441,15 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 
 | Main | Mobile | Example 1 | Example 2 | Reconnect | Background, 2 kalak |
 |---|---|---|---|---|---|
-| Windows 11 | Android | [ ] | [ ] | [ ] | [ ] |
+| Windows 11 | Android (Pixel/Samsung) | [ ] | [ ] | [ ] | [ ] |
+| Windows 11 | Android (Xiaomi/OPPO/vivo) | [ ] | [ ] | [ ] | [ ] |
 | Windows 10 | Android | [ ] | [ ] | [ ] | [ ] |
-| Windows 11 | iPhone | [ ] | [ ] | [ ] | [ ] |
-| Ubuntu | Android | [ ] | [ ] | [ ] | [ ] |
-| macOS | iPhone | [ ] | [ ] | [ ] | [ ] |
-| macOS | Android | [ ] | [ ] | [ ] | [ ] |
 
 **Done kyare:** Koi critical bug baki nathi ane matrix pass 6e.
 
 ---
 
-### Phase 9: GitHub Release v1.0
+### Phase 7: GitHub Release v1.0 (Windows + Android)
 
 `v1.0.0` tag push karo etle `release.yml` badhi file banavi ne GitHub Release ma muke.
 
@@ -484,9 +457,6 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 |---|---|---|
 | Android | `.apk` | "Unknown apps" allow karvu pade; niche ni verification note juo |
 | Windows | `Setup.exe` | Code signing vagar SmartScreen warning aave |
-| Ubuntu | `.deb`, `.AppImage` | Sidhu install |
-| macOS | `.dmg` | Notarization vagar Gatekeeper block kare; Settings mathi allow karvu pade |
-| iOS | `.ipa` | **Sidhu install nahi thay**; AltStore/SideStore joye |
 
 - [ ] `release.yml`, version number, SHA-256 checksums, changelog
 - [ ] README: screenshots, platform pramane download button, 3-step guide
@@ -496,12 +466,42 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 
 **Distribution kharch ane limits:**
 
-- **iOS:** free Apple ID thi install karelu app 7 divas ma expire thay. Esy download mate Apple Developer account ($99/varsh) ane TestFlight/App Store joye. TestFlight build 90 divas chale.
-- **macOS:** warning vagar install mate e j Apple account thi notarization.
 - **Android:** Google nu developer verification 30-09-2026 thi amuk desh ma sharu thayu 6e ane 2027 ma badhe lagu thavanu 6e. Full account $25; free limited account 50 device sudhi. Verify na karo to user e "advanced flow" thi install karvu pade.
 - **Windows:** open source project SignPath Foundation ma free signing mate apply kari shake.
 
-**Done kyare:** Navo user README joi ne 5 minute ma install + connect kari shake (iOS sivay).
+**Done kyare:** Navo user README joi ne 5 minute ma install + connect kari shake.
+
+---
+
+### Phase 8: Ubuntu ane macOS (v1.0 pachi)
+
+- [ ] Ubuntu: PipeWire/PulseAudio virtual source ane monitor capture, app bandh thay tyare safai
+- [ ] Ubuntu: `.deb` ane AppImage, Wayland tray check
+- [ ] macOS: BlackHole install flow
+- [ ] macOS: Core Audio tap thi system sound, "mute when tapped" option sathe
+- [ ] macOS: permission na aape to error nathi aavto, faqt silence aave 6e; etle silence detect kari ne guide batavvi
+- [ ] macOS: menu bar icon, DMG
+- [ ] `ci.yml` ane `release.yml` ma banne platform umerva
+- [ ] macOS signing: Apple Developer account ($99/varsh) hoy to notarization; nahi to user e Settings mathi allow karvu pade
+- [ ] Banne: window bandh karya pachi background ma chalu rahe. Ubuntu GNOME ma tray na dekhay to app farithi kholva thi chalu connection j dekhay
+
+**Done kyare:** Example 1 ane 2 asli Ubuntu ane asli Mac par Android phone sathe pass, window bandh hoy to pan. `v1.1` release.
+
+---
+
+### Phase 9: iOS (v1.0 pachi)
+
+- [ ] AVAudioSession: mic + speaker, route change, call aave tyare pause/resume
+- [ ] Background audio mode, phone lock hoy to pan mic ane speaker chalu
+- [ ] Phone call ke Siri pachi audio resume; resume na thay to notification thi user ne janavvu
+- [ ] Local Network permission ane Bonjour service declaration
+- [ ] iPhone nu voice processing (echo cancel)
+- [ ] Spike F iPhone par: phone locked hoy tyare mode badalvo
+- [ ] Unsigned `.ipa` build ane install guide
+
+**Install limit:** `.ipa` GitHub par thi sidhi install nathi thati, AltStore/SideStore joye ane free Apple ID thi 7 divas ma expire thay. Esy download mate Apple Developer account ($99/varsh) ane TestFlight/App Store joye. TestFlight build 90 divas chale.
+
+**Done kyare:** Asli iPhone sathe Example 1 ane 2 pass, screen lock hoy to pan. `v1.2` release.
 
 ---
 
@@ -519,10 +519,10 @@ Aa session ma available 6e te j lakhya 6e.
 | 3 Pairing + security | `security-review`, `gstack-cso`, `code-review` | `web-fetch` | Context7 (Bonsoir, quinn) |
 | 4 MVP | `figma-design-to-code`, `run`, `code-review` | `Explore` | Figma MCP, adb, VS Code diagnostics |
 | 5 Quality | `gstack-investigate`, `simplify` | `general-purpose` | Bash, Monitor, adb |
-| 6 Ubuntu + macOS | `run`, `code-review` | `web-fetch` | WSL, Context7, GitHub Actions |
-| 7 iOS | `gstack-ios-qa`, `gstack-ios-design-review` (asli iPhone joye) | `web-fetch` | Context7, GitHub Actions |
-| 8 Polish + QA | `design:accessibility-review`, `gstack-design-review`, `security-review`, `code-review` | `Explore` | adb, Figma MCP |
-| 9 Release | `gstack-document-generate`, `gstack-document-release`, `/ship` (tame pote type karo) | - | `gh` CLI, GitHub Actions, Monitor |
+| 6 Polish + QA | `design:accessibility-review`, `gstack-design-review`, `security-review`, `code-review` | `Explore` | adb, Figma MCP |
+| 7 Release | `gstack-document-generate`, `gstack-document-release`, `/ship` (tame pote type karo) | - | `gh` CLI, GitHub Actions, Monitor |
+| 8 Ubuntu + macOS | `run`, `code-review` | `web-fetch` | WSL, Context7, GitHub Actions |
+| 9 iOS | `gstack-ios-qa`, `gstack-ios-design-review` (asli iPhone joye) | `web-fetch` | Context7, GitHub Actions |
 
 ### Kaya MCP kem
 
@@ -545,7 +545,7 @@ GitHub mate alag MCP ni jarur nathi, `gh` CLI puratu 6e.
 1. `writing-plans` thi `docs/plans/phase-N.md`: exact files, tests, steps
 2. Navi git branch
 3. Test pahela, pachi code, nana commits
-4. `code-review`, ane Phase 3 ne 8 ma `security-review` pan
+4. `code-review`, ane Phase 3 ne 6 ma `security-review` pan
 5. Asli device par test
 6. "Done kyare" pass thay pachi j merge ane aagal no phase
 
@@ -562,7 +562,7 @@ GitHub mate alag MCP ni jarur nathi, `gh` CLI puratu 6e.
 | Example 2 ma echo | Call quality kharab | AEC, headphone suggestion |
 | Kharab Wi-Fi | Avaj tute | Adaptive buffer, PLC, 5 GHz suggestion |
 | Android battery saver background ma app bandh kare (Xiaomi, OPPO, vivo ma vadhu) | Audio atke | Foreground service, brand pramane battery setting guide |
-| Mac/iPhone test mate na hoy | Bug user ne male | Pahela beta label sathe release |
+| Bija platform pachi umerta core badalvu pade | Kaam vadhe | Windows/Android no code `virtual_device` ane platform folder ma j rakhvo |
 
 ---
 
@@ -570,12 +570,12 @@ GitHub mate alag MCP ni jarur nathi, `gh` CLI puratu 6e.
 
 | # | Prashna | Default (jawab na aapo to) | Kyare joye |
 |---|---|---|---|
-| 1 | Project public open source, GPL-3.0 rakhvo? | Ha, BlackHole free vapray | Phase 0 |
-| 2 | GitHub username/organization ane repo name? | Local git thi sharu | Phase 0 |
-| 3 | App nu final name? | `AudioLink` working name | Phase 1 |
-| 4 | Asli Mac ane iPhone 6e test mate? | Nathi em maniye, beta label | Phase 6 |
-| 5 | Apple Developer account ($99/varsh) levu 6e? | Na, `.ipa` + sideload guide | Phase 7 |
-| 6 | Google verified developer account ($25) levu 6e? | Test sudhi free limited account (50 device). Public release mate $25 valu levani bhalaman | Phase 9 |
+| 1 | GitHub username/organization ane repo name? | Local git thi sharu | Phase 0 (block nathi kartu) |
+| 2 | App nu final name? | `AudioLink` working name | Phase 1 |
+| 3 | Project public open source rakhvo? | Ha, GPL-3.0; pachi Mac no BlackHole free vapray | Pehli public alpha pahela (4A) |
+| 4 | Google verified developer account ($25) levu 6e? | Test sudhi free limited account (50 device). Public release mate $25 valu levani bhalaman | Phase 7 |
+| 5 | Asli Mac 6e test mate? | Nathi em maniye, beta label | Phase 8 |
+| 6 | iPhone ane Apple Developer account ($99/varsh)? | Na, `.ipa` + sideload guide | Phase 9 |
 
 ---
 
@@ -585,28 +585,29 @@ GitHub mate alag MCP ni jarur nathi, `gh` CLI puratu 6e.
 |---|---|
 | Same network par device connect | Phase 3 |
 | Input/output device manage | Phase 4 |
-| Example 1 ane 2 | Phase 4, pachi 6 ane 7 |
-| Premium, classic, esy UI | Phase 1 ane 8 |
+| Example 1 ane 2 | Phase 4 (Windows + Android) |
+| Premium, classic, esy UI | Phase 1 ane 6 |
 | Premium icons | Phase 1 (Phosphor) |
 | Best audio quality | Phase 5 |
-| GitHub release, esy download | Phase 9; iOS par limit 6e |
+| GitHub release, esy download | Phase 7; iOS par limit 6e (Phase 9) |
 | Simple flow | Section 1, 3 step |
-| Connect pachi background ma chale (chat ma umeryu) | Section 1, Phase 4, 6 ane 7 |
+| Connect pachi background ma chale (chat ma umeryu) | Section 1, Phase 4 |
 | Best technology | Section 3 |
-| Android, iOS, Windows, macOS, Ubuntu | Phase 4, 6, 7 |
+| Android, Windows | Phase 0 thi 7 |
+| Ubuntu, macOS, iOS | Phase 8 ane 9 |
 
 ---
 
-## 12. v1 pachi
+## 12. Pachi na features
 
 Aa saru 6e pan v1 ne modu ane agharu banave, etle jaani joi ne bahar rakhyu 6e.
 
-| Version | Feature | Haju kem nahi |
+| Kyare | Feature | Haju kem nahi |
 |---|---|---|
-| v1.1 | Android no media sound PC speaker par | Darek vaar permission, badhi apps allow nathi karti |
-| v1.1 | Ek sathe ghana phone par sound | Badha speaker barabar sync karva alag kaam 6e |
-| v1.2 | Faqt ek app no sound mokalvo (jem ke faqt Spotify) | Darek OS ma alag API |
-| v1.2 | 2 mic ek sathe (interview) | Mixing ane echo no navo case |
+| v1.0 pachi pehlu | Android no media sound PC speaker par | Darek vaar permission, badhi apps allow nathi karti |
+| Pachi | Ek sathe ghana phone par sound | Badha speaker barabar sync karva alag kaam 6e |
+| Pachi | Faqt ek app no sound mokalvo (jem ke faqt Spotify) | Darek OS ma alag API |
+| Pachi | 2 mic ek sathe (interview) | Mixing ane echo no navo case |
 | Nahi | Internet par thi connect | Requirement same network ni 6e; server ane kharch joye |
 
 ---
