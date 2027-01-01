@@ -60,6 +60,9 @@ flutter:
   uses-material-design: true
   assets:
     - assets/brand/icon.png
+    - assets/licenses/rust.txt
+    - assets/fonts/OFL.txt
+    - assets/fonts/Phosphor-LICENSE.txt
   fonts:
     - family: Hanken Grotesk
       fonts:

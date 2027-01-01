@@ -11,6 +11,7 @@ class Tray {
  public:
   // Sent by a second start of the app: show the window of the first one.
   static constexpr UINT kShowMessage = WM_APP + 2;
+  static constexpr UINT kQuitMessage = WM_APP + 3;
 
   void Add(HWND window);
   void Remove();

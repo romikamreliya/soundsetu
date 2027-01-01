@@ -34,7 +34,7 @@ use crate::{
     finder::{self, Beacon, Finder},
     pairing::{self, Agreement, Try},
     pc::{self, WrongMic},
-    ports::{self, Ports, CABLE_IN, OUR_DRIVER, OUR_NAME},
+    ports::{self, Ports, CABLE_IN},
     receive_audio, send_audio,
     store::{Store, Trusted},
 };
@@ -583,13 +583,11 @@ impl Actor {
         self.mic_taken = true;
         let cable = cable.trim_start_matches(WASAPI).to_string();
         // for good: browsers remember microphones by name. Another name is the user's choice.
-        if self.ports.cable_unnamed {
+        if let Some((name, driver)) = self.ports.new_cable_name {
             let id = cable.clone();
-            match blocking(move || pc::rename(&id, OUR_NAME, OUR_DRIVER))
-                .await
-                .and_then(|r| r)
-            {
-                Ok(()) => self.ports.cable_name = OUR_NAME.into(),
+            let renamed = blocking(move || pc::rename(&id, name, driver)).await;
+            match renamed.and_then(|r| r) {
+                Ok(()) => self.ports.cable_name = name.into(),
                 Err(e) => log::warn!("cannot name the microphone: {e:#}"),
             }
         }

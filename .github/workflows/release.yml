@@ -1,0 +1,124 @@
+# Push a tag like v0.1.0 or v0.1.0-alpha, and a draft release with all files appears. It becomes
+# public when somebody presses "Publish release" on GitHub.
+#
+# Before: the same version in app/pubspec.yaml (with a higher number after the plus sign),
+# app/rust/Cargo.toml and core/Cargo.toml, and what is new in CHANGELOG.md.
+#
+# Secrets: ANDROID_KEY (soundsetu.jks as base64) and ANDROID_KEY_PASSWORD.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.44.8
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version="${tag%%-*}"
+          grep -q "^version: $version+" app/pubspec.yaml
+          grep -q "^version = \"$version\"$" app/rust/Cargo.toml
+          grep -q "^version = \"$version\"$" core/Cargo.toml
+          grep -q "^## $version\b" CHANGELOG.md
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable && rustup default stable
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter build windows --release
+        working-directory: app
+      - name: Installer
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc /Q "/DVersion=$env:VERSION" installers\windows\soundsetu.iss
+          if ($LASTEXITCODE) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*.exe
+          if-no-files-found: error
+
+  android:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: rustup update stable && rustup default stable
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Signing key
+        env:
+          KEY: ${{ secrets.ANDROID_KEY }}
+          PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$KEY" && test -n "$PASSWORD"
+          base64 -d <<< "$KEY" > "$RUNNER_TEMP/soundsetu.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=soundsetu\n' \
+            "$RUNNER_TEMP/soundsetu.jks" "$PASSWORD" > app/android/key.properties
+      - run: flutter build apk --release
+        working-directory: app
+      - name: Updates only work with the same key as before
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          apk=app/build/app/outputs/flutter-apk/app-release.apk
+          signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs "$apk" | grep -qi 44bb7281c01fe4b049e83a3dbca0f136f74f2867a51af0ceab2e7552865065ea
+          mkdir dist
+          mv "$apk" "dist/SoundSetu-$VERSION.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/*.apk
+          if-no-files-found: error
+
+  draft:
+    needs: [version, windows, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '/^## /{on = ($2 == v); next} on' CHANGELOG.md > notes.md
+          cd dist
+          sha256sum SoundSetu-* > SHA256SUMS.txt
+          case "$GITHUB_REF_NAME" in *-*) early=--prerelease ;; *) early= ;; esac
+          gh release create "$GITHUB_REF_NAME" --draft $early --verify-tag \
+            --title "SoundSetu ${GITHUB_REF_NAME#v}" --notes-file ../notes.md *

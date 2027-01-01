@@ -1,10 +1,12 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'features/connect.dart';
 import 'features/home.dart';
 import 'features/settings.dart';
+import 'licenses.dart';
 import 'platform.dart' as platform;
 import 'session.dart';
 import 'src/rust/api/engine.dart' as engine;
@@ -15,6 +17,7 @@ import 'widgets/common.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(otherLicenses);
   final thisIs = Platform.isAndroid || Platform.isIOS ? DeviceKind.phone : DeviceKind.pc;
   final LiveSession session;
   try {

@@ -1,5 +1,7 @@
 # Project-level configuration.
-cmake_minimum_required(VERSION 3.14)
+cmake_minimum_required(VERSION 3.15)
+# Microsoft's C++ library becomes part of the app, so users need not install it.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 project(soundsetu LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to change

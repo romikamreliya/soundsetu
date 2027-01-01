@@ -28,3 +28,6 @@ Thumbs.db
 *.p12
 *.log
 *.wav
+
+# Installers
+/dist/

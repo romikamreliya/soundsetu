@@ -188,6 +188,10 @@ bool Tray::HandleMessage(UINT message, WPARAM wparam, LPARAM lparam) {
     case kShowMessage:
       ShowWindowAgain();
       return true;
+    case kQuitMessage:
+      quitting_ = true;
+      PostMessageW(window_, WM_CLOSE, 0, 0);
+      return true;
     case kTrayMessage:
       if (lparam == WM_LBUTTONUP || lparam == NIN_BALLOONUSERCLICK) {
         ShowWindowAgain();

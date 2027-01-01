@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soundsetu/features/connect.dart';
 import 'package:soundsetu/features/home.dart';
+import 'package:soundsetu/licenses.dart';
 import 'package:soundsetu/main.dart';
 import 'package:soundsetu/session.dart';
 import 'package:soundsetu/theme/tokens.dart';
@@ -100,6 +101,13 @@ void main() {
     await tester.tap(find.text('Get VB-CABLE'));
     await tester.pumpAndSettle();
     expect(s.mic.onPhone, isTrue);
+  });
+
+  testWidgets('the licenses of the Rust packages are complete', (tester) async {
+    final entries = (await tester.runAsync(() => otherLicenses().toList()))!;
+    final packages = {for (final e in entries) ...e.packages};
+    expect(packages, containsAll(['Hanken Grotesk', 'unsafe-libopus', 'quinn', 'cpal']));
+    expect(entries.every((e) => e.paragraphs.isNotEmpty), isTrue);
   });
 
   testWidgets('says which app does not hear the phone', (tester) async {

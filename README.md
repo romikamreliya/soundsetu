@@ -13,7 +13,8 @@ Your PC has no microphone, or a bad one? Talk into the phone in ChatGPT, Zoom or
 and hear the PC on the phone.
 
 > **Status:** in development for Windows and Android. There is no finished download yet. The first one
-> will appear under [Releases](https://github.com/romikamreliya/soundsetu/releases).
+> will appear on the [web page](https://romikamreliya.github.io/soundsetu/) and under
+> [Releases](https://github.com/romikamreliya/soundsetu/releases).
 
 ## What it does
 
@@ -53,9 +54,9 @@ For the phone as a microphone, install VB-CABLE first and restart the PC.
 ## If something does not work
 
 **A website does not hear the phone.** Chrome remembers its own microphone. Open
-`chrome://settings/content/microphone`, choose "SoundSetu" in the list at the top and reload the website.
+`chrome://settings/content/microphone`, choose "CABLE Output" in the list at the top and reload the website.
 
-**Another app does not hear the phone.** Choose "SoundSetu (Virtual Cable)" as the microphone
+**Another app does not hear the phone.** Choose "CABLE Output (VB-Audio Virtual Cable)" as the microphone
 in the settings of that app.
 
 **The PC does not find the phone.** Open SoundSetu on both and check that they use the same Wi-Fi. Guest

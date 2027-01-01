@@ -370,7 +370,7 @@ class MicDriverDialog extends StatelessWidget {
           const SizedBox(height: 12),
           const Text(
             'Download it, install it and restart the PC. After you connect, your phone is the '
-            'microphone “SoundSetu” in Zoom, Meet or Discord.',
+            'microphone “CABLE Output” in Zoom, Meet or Discord.',
           ),
           const SizedBox(height: 12),
           Text(

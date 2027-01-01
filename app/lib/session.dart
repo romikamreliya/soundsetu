@@ -140,7 +140,7 @@ class Session extends ChangeNotifier {
   bool micDriverReady = true;
 
   /// What other PC apps call that microphone.
-  String micName = 'SoundSetu';
+  String micName = 'CABLE Output';
 
   Stage get stage => switch (link) {
     LinkState.idle => Stage.devices,

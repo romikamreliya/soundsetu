@@ -66,7 +66,7 @@ final screens = <String, Widget Function()>{
   'browser-mic': () => const Scaffold(
     body: BrowserMicDialog(
       wrong: (app: 'Chrome', settings: 'chrome://settings/content/microphone'),
-      micName: 'SoundSetu',
+      micName: 'CABLE Output',
     ),
   ),
   'mic-driver': () => const Scaffold(body: MicDriverDialog()),

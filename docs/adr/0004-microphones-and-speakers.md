@@ -55,7 +55,10 @@ another one (`pc::wrong_mic`, audio sessions of Windows) and names the app on th
 Chrome refuses to open `chrome://settings/...` from outside, so the app shows the steps and copies
 the address. Checked with Chrome 159; the address for Edge is not checked.
 
-## The virtual microphone is called "SoundSetu"
+## The virtual microphone could be called "SoundSetu"
+
+**Off for now** (`USE_OUR_NAME` in `ports.rs`): the first releases keep "CABLE Output" until VB-Audio
+agrees. A microphone that was renamed by a test version gets its own name back.
 
 Users looked for the app's name in the microphone lists of other apps. The first time the phone
 becomes the microphone, SoundSetu renames "CABLE Output" like the sound settings of Windows do

@@ -151,7 +151,7 @@ Aa OS na niyam 6e, code thi badli shakay nahi.
 
 ### Mahatvana design nirnay
 
-1. **Virtual mic hamesha ek j rahe.** Zoom/Meet ma user ek vaar virtual mic select kare (Windows ma e "SoundSetu (Virtual Cable)" name thi dekhay: app pehli vaar connect thata name badle). Pachi engine piche thi source badle (PC mic ↔ mobile mic). Etle call chalu hoy tyare pan switch thay, ane phone disconnect thay to call app nu mic khovatu nathi.
+1. **Virtual mic hamesha ek j rahe.** Zoom/Meet ma user ek vaar virtual mic select kare (Windows ma e "CABLE Output" name thi dekhay; VB-Audio ha pade to "SoundSetu (Virtual Cable)"). Pachi engine piche thi source badle (PC mic ↔ mobile mic). Etle call chalu hoy tyare pan switch thay, ane phone disconnect thay to call app nu mic khovatu nathi.
 2. **Driver faqt jarur pade tyare.** "Speaker only" ma VB-CABLE/BlackHole joitu nathi. User pehli vaar mic vali mode dabave tyare j install puchhvu.
 3. **Connect vakhte j phone ni audio service sharu karvi.** Android ane iOS phone locked hoy tyare navu mic sharu karva deta nathi. App khulli hoy tyare session taiyar rakhvathi pachi PC thi mode badli shakay. Mic permission pehli vaar mic vali mode vakhte j mangvi; permission na hoy to faqt speaker service chale. Spike F ma sabit karvu.
 4. **Main device j route no malik.** Banne device thi request aave, pan Main j apply kare ane `revision` number vadhare. Etle ek sathe 2 jagya thi badlo to pan gotalo na thay.
@@ -478,12 +478,14 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 | Android | `.apk` | "Unknown apps" allow karvu pade; niche ni verification note juo |
 | Windows | `Setup.exe` | Code signing vagar SmartScreen warning aave |
 
-- [ ] `release.yml`, version number, SHA-256 checksums, changelog
+- [x] `release.yml`: `v0.1.0-alpha` jevo tag push karo etle installer, APK ane SHA-256 sathe **draft** release bane; GitHub par "Publish" dabavo tyare j public thay. Shu navu 6e te [CHANGELOG.md](CHANGELOG.md) ma
+- [x] Windows installer ([soundsetu.iss](installers/windows/soundsetu.iss)): admin vagar, chalu app upar update 3 second ma, kadhta kai pachhal na rahe (01-01-2027 PC par test)
+- [ ] GitHub secrets `ANDROID_KEY` ane `ANDROID_KEY_PASSWORD` mukva, pachi pehlo tag
 - [x] [README.md](README.md): screenshots, 3-step guide, madad, build. Release pachi "Status" ane download link badalvi
 - [x] Web page banavyu: [site/index.html](site/index.html), GitHub Pages par `pages.yml` muke. Download button navi release jate shodhe (`.exe` ane `.apk`)
-- [ ] Web page chalu karvu: push, pachi GitHub ma Settings > Pages > Source > GitHub Actions
+- [x] Web page online: https://romikamreliya.github.io/soundsetu/
 - [ ] `main` nu rakshan: badha mate pull request ane owner ni manjuri (`gh auth login` pachi)
-- [ ] Android mate potani signing key (atyare debug key 6e). Key khovay to update na aapi shakay, etle backup jaruri
+- [x] Android mate potani signing key, repo ni bahar. Key khovay to update na aapi shakay, etle **backup jaruri**
 - [ ] Troubleshooting: firewall, router isolation, driver, permissions
 - [ ] Version: ek j jagya e (`1.2.3`), app, installer, APK ane release tag badha e j vapre; Settings ma dekhay
 - [ ] Update, VS Code jevu ([rq.md](rq.md) ni vaat):
@@ -492,8 +494,8 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
   - Click: download, pachi SHA-256 ane amari signing key check. Khotu hoy to install na thay
   - Windows: installer chupchap chale ane app fari khule. Android: system nu "Update" dabavvu pade, Google no niyam 6e
   - Protocol badlay to banne device ne "update karo" spasht kahe
-- [ ] Uninstall test: audio setting ane app files saaf thay
-- [ ] VB-Audio ne puchhvu: virtual mic nu naam Windows ma "SoundSetu (Virtual Cable)" karvu barabar 6e? User call par vaat kare 6e. Na pade to `pc::rename` no upyog kadhi nakhvo (pehli public release pahela)
+- [x] Uninstall test: audio setting ane app files saaf thay
+- [ ] VB-Audio ne puchhvu: virtual mic nu naam Windows ma "SoundSetu (Virtual Cable)" karvu barabar 6e? User call par vaat kare 6e. Tya sudhi "CABLE Output" rahe. Ha pade to `ports.rs` ma `USE_OUR_NAME` true karvu, ane README + web page badalva
 - [ ] Uninstall vakhte virtual mic nu naam "SoundSetu" mathi pachhu "CABLE Output" karvu
 
 **Distribution kharch ane limits:**
@@ -501,7 +503,7 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 - **Android:** Google nu developer verification 30-09-2026 thi amuk desh ma sharu thayu 6e ane 2027 ma badhe lagu thavanu 6e. Full account $25; free limited account 50 device sudhi. Verify na karo to user e "advanced flow" thi install karvu pade.
 - **Windows:** open source project SignPath Foundation ma free signing mate apply kari shake. Signing vagar pehli vaar install karta Windows SmartScreen chetavni batave.
 - **Repo:** ek j public repo ma code ane releases. Tema faqt owner (ane jene owner access aape te) lakhi shake; bija loko fork kari ne pull request moklave. `main` par branch protection rakhvu.
-- **Library na license:** app ma ek "Licenses" page joye (Rust ane Flutter ni badhi library). Badhi library na license GPL-3.0 sathe chale 6e, 01-01-2027 na roj tapasyu.
+- **Library na license:** Settings > Licenses ma dekhay 6e. `Cargo.toml` badlay to `python tool/licenses.py` chalavvu. Badhi library na license GPL-3.0 sathe chale 6e, 01-01-2027 na roj tapasyu.
 
 **Done kyare:** Navo user README joi ne 5 minute ma install + connect kari shake.
 

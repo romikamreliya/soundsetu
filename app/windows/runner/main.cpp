@@ -14,14 +14,28 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     CreateAndAttachConsole();
   }
 
-  // A second start shows the window of the first one.
+  // A second start shows the window of the first one. The installer starts it with --quit
+  // to end the first one in the right way, and waits for that.
+  const bool quit = wcsstr(command_line, L"--quit") != nullptr;
   ::CreateMutexW(nullptr, FALSE, L"Local\\SoundSetu.SingleInstance");
   if (::GetLastError() == ERROR_ALREADY_EXISTS) {
     HWND first = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"SoundSetu");
-    if (first) {
+    if (first && quit) {
+      DWORD id = 0;
+      ::GetWindowThreadProcessId(first, &id);
+      HANDLE process = ::OpenProcess(SYNCHRONIZE, FALSE, id);
+      ::PostMessageW(first, Tray::kQuitMessage, 0, 0);
+      if (process) {
+        ::WaitForSingleObject(process, 15000);
+        ::CloseHandle(process);
+      }
+    } else if (first) {
       ::AllowSetForegroundWindow(ASFW_ANY);
       ::PostMessageW(first, Tray::kShowMessage, 0, 0);
     }
+    return EXIT_SUCCESS;
+  }
+  if (quit) {
     return EXIT_SUCCESS;
   }
 

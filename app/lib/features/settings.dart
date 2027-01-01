@@ -129,6 +129,21 @@ class SettingsScreen extends StatelessWidget {
             ),
           ],
           const SizedBox(height: Gap.l),
+          Panel(
+            children: [
+              SetuRow(
+                title: 'Licenses',
+                detail: 'Software by others inside SoundSetu',
+                trailing: Icon(SetuIcons.next, size: 18, color: context.colors.inkMuted),
+                onTap: () => showLicensePage(
+                  context: context,
+                  applicationName: 'SoundSetu',
+                  applicationVersion: s.appVersion,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Gap.m),
           Text(
             [
               'SoundSetu ${s.appVersion}',
