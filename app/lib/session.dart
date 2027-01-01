@@ -60,6 +60,10 @@ class Endpoint {
   bool get onPhone => device.kind == DeviceKind.phone;
 }
 
+/// An app that should hear the phone, but uses another microphone.
+/// [settings] is the address of its microphone settings, or empty.
+typedef WrongMic = ({String app, String settings});
+
 /// What the screens show and change. This class holds sample data for tests and screenshots;
 /// [LiveSession] is the real one.
 class Session extends ChangeNotifier {
@@ -114,6 +118,7 @@ class Session extends ChangeNotifier {
   LostReason lostReason = LostReason.notFound;
   Health health = Health.good;
   Problem? problem;
+  WrongMic? wrongMic;
   Quality quality = Quality.balanced;
   bool cleanVoice = true;
   bool muted = false;
@@ -290,6 +295,10 @@ class LiveSession extends Session {
     lostReason = s.lost;
     health = s.health;
     problem = s.problem;
+    wrongMic = switch (s.wrongMic) {
+      final w? => (app: w.app, settings: w.settings),
+      null => null,
+    };
     quality = s.quality ?? quality;
     cleanVoice = s.cleanVoice;
     muted = s.muted;

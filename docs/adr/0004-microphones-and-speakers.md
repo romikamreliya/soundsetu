@@ -44,3 +44,13 @@ Not checked: a Bluetooth headset, and a PC with its own microphone.
 - Windows may take long to answer, or never. Every call has 5 seconds, then the rest goes on.
 - `soundsetu.log`, next to the settings, says what went wrong. It has no sound, codes or keys. Once,
   the PC app stopped looking for the phone until it was restarted, and the reason is not known yet.
+
+## Apps that ignore the microphone of Windows
+
+A browser remembers microphones in an order of its own. If another microphone was ever chosen
+there, Chrome keeps using it, and the page hears nothing from the phone (found with ChatGPT,
+2027-01-01; a fresh Chrome profile does follow Windows). We do not touch the settings of other
+apps. While the phone is the microphone, the PC looks every 3 seconds which apps record from
+another one (`pc::wrong_mic`, audio sessions of Windows) and names the app on the home screen.
+Chrome refuses to open `chrome://settings/...` from outside, so the app shows the steps and copies
+the address. Checked with Chrome 159; the address for Edge is not checked.

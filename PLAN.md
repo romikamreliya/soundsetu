@@ -139,7 +139,7 @@ Aa OS na niyam 6e, code thi badli shakay nahi.
 | Discovery | Potani UDP search | Plugin vagar, badhe sarkhu. iOS par broadcast mate Apple ni permission joye, etle Phase 9 ma fari jovu |
 | Discovery fallback | Manual IP, pachi QR | Ghana router search block kare 6e |
 | Windows virtual mic | VB-CABLE | App sathe bundle karvani chhut 6e (sharato niche) |
-| macOS virtual mic | BlackHole | App GPL-3.0 hoy to free |
+| macOS virtual mic | BlackHole | App GPL-3.0 6e, etle free |
 | Linux virtual mic | PipeWire/PulseAudio null-sink + remap-source | Driver ni jarur nathi |
 | Echo cancel | Mobile par OS nu AEC, PC par `sonora` (WebRTC AEC3 no Rust port) | Phase 0 ma test karyu, kaam kare 6e (0.3) |
 | Icons | Phosphor Icons | Ek j premium family, badhi screen par same style |
@@ -160,7 +160,7 @@ Aa OS na niyam 6e, code thi badli shakay nahi.
 ### License sharato
 
 - **VB-CABLE:** package jem 6e tem j mukvu, user ne dekhay ke aa VB-Audio nu donationware 6e, ane www.vb-cable.com no ullekh karvo. Professional use mate license kharidvu pade. Install pachi PC restart joye.
-- **BlackHole (faqt macOS, Phase 8):** GPL-3.0. Aa vaparvu hoy to app pan **GPL-3.0 open source** joye; closed source mate emni pase thi alag license levu pade. Windows + Android v1.0 ne aa asar kartu nathi.
+- **BlackHole (faqt macOS, Phase 8):** GPL-3.0. Aapni app pan GPL-3.0 6e, etle free ma vapri shakay. Windows + Android v1.0 ne aa asar kartu nathi.
 
 ---
 
@@ -309,7 +309,7 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 
 - [x] Uparna tools set karva, `flutter doctor` clean karvu
 - [x] `.gitignore`, project structure, Flutter app + Rust core jodayela (Windows par test pass, Android APK bane 6e)
-- [ ] `LICENSE` (Section 10, prashna 3)
+- [x] `LICENSE`: GPL-3.0 (Section 10, prashna 3)
 - [x] `ci.yml` lakhi (GitHub par push pachi pehli vaar chalse): Rust tests, Flutter tests, ane Windows + Android no khali build
 - [x] **Spike A, virtual mic (pass, navo target):** VB-CABLE pote lagbhag 70 ms le 6e (Windows low-latency mode sathe; normal ma 100+). Etle mic mate target 130 ms karyo
 - [x] **Spike B, system sound (pass):** mute ane volume 0 ma pan capture barabar, banne API thi. Aa ek PC par check thayu 6e, etle bija hardware par pan jovu. Mul prashna: Windows no sound pakadvo ane te j vakhte PC speaker shant rakhva. Mute karvathi capture pan band thay ke nahi te darek driver par alag 6e. Kram: (1) endpoint mute, (2) process loopback API (Windows 10 support alag thi check karvu), (3) default output virtual device par. Rasto 3 ma driver joye, etle e j bache to "Speaker only driver vagar" nu vachan badalvu pade
@@ -493,7 +493,9 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 **Distribution kharch ane limits:**
 
 - **Android:** Google nu developer verification 30-09-2026 thi amuk desh ma sharu thayu 6e ane 2027 ma badhe lagu thavanu 6e. Full account $25; free limited account 50 device sudhi. Verify na karo to user e "advanced flow" thi install karvu pade.
-- **Windows:** open source project SignPath Foundation ma free signing mate apply kari shake.
+- **Windows:** open source project SignPath Foundation ma free signing mate apply kari shake. Signing vagar pehli vaar install karta Windows SmartScreen chetavni batave.
+- **Repo:** ek j public repo ma code ane releases. Tema faqt owner (ane jene owner access aape te) lakhi shake; bija loko fork kari ne pull request moklave. `main` par branch protection rakhvu.
+- **Library na license:** app ma ek "Licenses" page joye (Rust ane Flutter ni badhi library). Badhi library na license GPL-3.0 sathe chale 6e, 01-01-2027 na roj tapasyu.
 
 **Done kyare:** Navo user README joi ne 5 minute ma install + connect kari shake.
 
@@ -598,7 +600,7 @@ GitHub mate alag MCP ni jarur nathi, `gh` CLI puratu 6e.
 |---|---|---|---|
 | 1 | GitHub repo? | **Nakki:** `romikamreliya/soundsetu` | - |
 | 2 | App nu final name? | **Nakki: SoundSetu.** Play Store ane trademark check baki | Pehli public alpha pahela (4A) |
-| 3 | Project public open source rakhvo? | Ha, GPL-3.0; pachi Mac no BlackHole free vapray | Pehli public alpha pahela (4A) |
+| 3 | Project public open source rakhvo? | **Nakki: ha, GPL-3.0.** Mac no BlackHole pan free vapray | Pehli public alpha pahela (4A) |
 | 4 | Google verified developer account ($25) levu 6e? | Test sudhi free limited account (50 device). Public release mate $25 valu levani bhalaman | Phase 7 |
 | 5 | Asli Mac 6e test mate? | Nathi em maniye, beta label | Phase 8 |
 | 6 | iPhone ane Apple Developer account ($99/varsh)? | Na, `.ipa` + sideload guide | Phase 9 |

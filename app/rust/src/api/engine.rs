@@ -12,6 +12,7 @@ use soundsetu_engine::{
 };
 pub use soundsetu_engine::{
     node::{Health, LinkState, LostReason, Peer, Problem, State},
+    pc::WrongMic,
     AudioPort, Quality,
 };
 use tokio::runtime::Runtime;
@@ -76,6 +77,12 @@ pub struct _AudioPort {
     pub chosen: bool,
 }
 
+#[frb(mirror(WrongMic))]
+pub struct _WrongMic {
+    pub app: String,
+    pub settings: String,
+}
+
 #[frb(mirror(State))]
 pub struct _State {
     pub link: LinkState,
@@ -95,6 +102,7 @@ pub struct _State {
     pub speaker_silent: bool,
     pub ports: Vec<AudioPort>,
     pub peer_ports: Vec<AudioPort>,
+    pub wrong_mic: Option<WrongMic>,
     pub address: String,
     pub theme: String,
 }

@@ -41,6 +41,8 @@ final screens = <String, Widget Function()>{
   'home-call': () => _home((s) {}),
   'home-mic-only': () => _home((s) => s.setMode(AudioMode.micOnly)),
   'home-problem': () => _home((s) => s.problem = Problem.virtualMic),
+  'home-wrong-mic': () =>
+      _home((s) => s.wrongMic = (app: 'Chrome', settings: 'chrome://settings/content/microphone')),
   'home-muted': () => _home((s) => s.muted = true),
   'home-reconnecting': () => _home((s) => s.link = LinkState.reconnecting),
   'lost-not-found': () => _home(
@@ -61,6 +63,11 @@ final screens = <String, Widget Function()>{
   ),
   'home-speaker-only': () => _home((s) => s.setMode(AudioMode.speakerOnly)),
   'choose-mic': () => Scaffold(body: PortSheet(session: _s, mic: true)),
+  'browser-mic': () => const Scaffold(
+    body: BrowserMicDialog(
+      wrong: (app: 'Chrome', settings: 'chrome://settings/content/microphone'),
+    ),
+  ),
   'mic-driver': () => const Scaffold(body: MicDriverDialog()),
   'choose-mic-none-on-the-pc': () => Scaffold(
     body: PortSheet(

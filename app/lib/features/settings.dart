@@ -132,6 +132,7 @@ class SettingsScreen extends StatelessWidget {
           Text(
             [
               'SoundSetu ${s.appVersion}',
+              'Free and open source, GNU GPL version 3: github.com/romikamreliya/soundsetu',
               if (onPc) 'Virtual microphone: VB-CABLE by VB-Audio, donationware, www.vb-cable.com',
             ].join('\n'),
             style: context.text.bodyMedium,

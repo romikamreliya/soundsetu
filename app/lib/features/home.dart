@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../session.dart';
 import '../theme/tokens.dart';
@@ -24,6 +25,18 @@ class HomeScreen extends StatelessWidget {
           if (session.problem case final problem?) ...[
             const SizedBox(height: Gap.m),
             _ProblemNotice(session: session, problem: problem),
+          ] else if (session.wrongMic case final wrong?) ...[
+            const SizedBox(height: Gap.m),
+            Notice(
+              text:
+                  '${wrong.app} uses another microphone, so it does not hear the phone. '
+                  'Choose “CABLE Output” in its settings.',
+              action: wrong.settings.isEmpty ? null : 'Show me how',
+              onAction: () => showDialog<void>(
+                context: context,
+                builder: (_) => BrowserMicDialog(wrong: wrong),
+              ),
+            ),
           ],
           const SizedBox(height: Gap.m),
           _Actions(session: session),
@@ -205,7 +218,7 @@ class _Ports extends StatelessWidget {
             row(SetuIcons.speaker, 'Speaker', session.speaker, mic: false),
           ],
         ),
-        if (session.thisIs == DeviceKind.pc && session.mic.onPhone)
+        if (session.thisIs == DeviceKind.pc && session.mic.onPhone && session.wrongMic == null)
           Padding(
             padding: const EdgeInsets.fromLTRB(Gap.xs, 12, Gap.xs, 0),
             child: Text(
@@ -276,6 +289,61 @@ class PortSheet extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Browsers remember a microphone of their own, and no other app may open their settings.
+class BrowserMicDialog extends StatefulWidget {
+  const BrowserMicDialog({super.key, required this.wrong});
+  final WrongMic wrong;
+
+  @override
+  State<BrowserMicDialog> createState() => _BrowserMicDialogState();
+}
+
+class _BrowserMicDialogState extends State<BrowserMicDialog> {
+  bool _copied = false;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget step(int number, String text) => Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: Gap.l, child: Text('$number.')),
+          Expanded(child: Text(text)),
+        ],
+      ),
+    );
+    final wrong = widget.wrong;
+    return AlertDialog(
+      scrollable: true,
+      title: Text('Let ${wrong.app} hear the phone'),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${wrong.app} keeps its own choice. You only do this once.'),
+            step(1, 'Copy this address and open it in ${wrong.app}:\n${wrong.settings}'),
+            step(2, 'Choose “CABLE Output” in the list at the top.'),
+            step(3, 'Reload the page that uses the microphone.'),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+        FilledButton(
+          onPressed: () {
+            Clipboard.setData(ClipboardData(text: wrong.settings));
+            setState(() => _copied = true);
+          },
+          child: Text(_copied ? 'Copied' : 'Copy address'),
+        ),
+      ],
     );
   }
 }

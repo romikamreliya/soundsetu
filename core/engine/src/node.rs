@@ -33,7 +33,7 @@ use tokio::{
 use crate::{
     finder::{self, Beacon, Finder},
     pairing::{self, Agreement, Try},
-    pc,
+    pc::{self, WrongMic},
     ports::{self, Ports, CABLE_IN},
     receive_audio, send_audio,
     store::{Store, Trusted},
@@ -138,6 +138,8 @@ pub struct State {
     /// Microphones and speakers of this device, and of the connected one.
     pub ports: Vec<AudioPort>,
     pub peer_ports: Vec<AudioPort>,
+    /// PC: this app should hear the phone, but it records from another microphone.
+    pub wrong_mic: Option<WrongMic>,
     /// This device's address in the network.
     pub address: String,
     pub theme: String,
@@ -244,6 +246,7 @@ impl Node {
             ports: Ports::default(),
             looked_at: Instant::now(),
             peer_ports: Vec::new(),
+            wrong_mic: None,
             meters: Arc::default(),
             address: String::new(),
             my_id: me.fingerprint().to_string(),
@@ -450,6 +453,7 @@ struct Actor {
     ports: Ports,
     looked_at: Instant,
     peer_ports: Vec<AudioPort>,
+    wrong_mic: Option<WrongMic>,
     meters: Arc<Mutex<Meters>>,
     /// This device's address, empty without a network.
     address: String,
@@ -502,6 +506,25 @@ impl Actor {
         let mic = before.map(|(mic, _)| format!("{WASAPI}{mic}"));
         if let Ok(ports) = blocking(move || ports::on_pc(&choice, mic)).await {
             self.set_ports(ports).await;
+        }
+        self.look_for_wrong_mic().await;
+    }
+
+    /// Some apps, like Chrome, keep their own choice and ignore the microphone of Windows.
+    async fn look_for_wrong_mic(&mut self) {
+        let fills = self.link == LinkState::Connected && self.mic_taken && self.route.mic_on_phone;
+        let found = match self.ports.cable_out.clone().filter(|_| fills) {
+            Some(cable) => {
+                let look = move || pc::wrong_mic(cable.trim_start_matches(WASAPI));
+                blocking(look).await.and_then(|r| r).unwrap_or_default()
+            }
+            None => None,
+        };
+        if self.wrong_mic != found {
+            if let Some(WrongMic { app, .. }) = &found {
+                log::info!("{app} records from another microphone");
+            }
+            self.wrong_mic = found;
         }
     }
 
@@ -717,6 +740,7 @@ impl Actor {
             speaker_silent: saved.silenced.is_some(),
             ports: self.ports.list.clone(),
             peer_ports: self.peer_ports.clone(),
+            wrong_mic: self.wrong_mic.clone(),
             address: self.address.clone(),
             theme: saved.theme.clone(),
         };

@@ -1,6 +1,38 @@
 //! What SoundSetu changes in Windows: the speaker is silent while its sound plays on the phone
 //! (Windows still lets us record what would have been played), the default microphone and speaker,
-//! and starting together with Windows.
+//! and starting together with Windows. It also finds apps that do not use the default microphone.
+
+/// An app that records from another microphone than the one SoundSetu fills.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WrongMic {
+    /// For the user, like "Chrome".
+    pub app: String,
+    /// The address of its microphone settings, for browsers. They only open when the user types
+    /// it. Empty for other apps.
+    pub settings: String,
+}
+
+impl WrongMic {
+    #[cfg(any(windows, test))]
+    fn new(program: &str) -> Self {
+        let file = program.rsplit('\\').next().unwrap_or_default();
+        let name = file.rsplit_once('.').map_or(file, |(name, _)| name);
+        // browsers keep their own list of microphones and do not follow Windows
+        let (app, settings) = match name.to_lowercase().as_str() {
+            "chrome" => ("Chrome".into(), "chrome://settings/content/microphone"),
+            "msedge" => ("Edge".into(), "edge://settings/content/microphone"),
+            _ => {
+                let mut letters = name.chars();
+                let first = letters.next().into_iter().flat_map(char::to_uppercase);
+                (first.chain(letters).collect(), "")
+            }
+        };
+        Self {
+            app,
+            settings: settings.into(),
+        }
+    }
+}
 
 #[cfg(windows)]
 mod windows_only {
@@ -8,12 +40,13 @@ mod windows_only {
 
     use anyhow::{Context, Result};
     use windows::{
-        core::{w, GUID, HRESULT, HSTRING, PCWSTR},
+        core::{w, Interface, Owned, GUID, HRESULT, HSTRING, PCWSTR, PWSTR},
         Win32::{
             Media::Audio::{
-                eCapture, eCommunications, eConsole, eMultimedia, eRender, ERole,
-                Endpoints::IAudioEndpointVolume, IMMDevice, IMMDeviceEnumerator,
-                MMDeviceEnumerator,
+                eCapture, eCommunications, eConsole, eMultimedia, eRender, AudioSessionStateActive,
+                ERole, Endpoints::IAudioEndpointVolume, IAudioSessionControl2,
+                IAudioSessionManager2, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator,
+                DEVICE_STATE_ACTIVE,
             },
             System::{
                 Com::{
@@ -24,10 +57,16 @@ mod windows_only {
                     RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ,
                     RRF_RT_REG_SZ,
                 },
+                Threading::{
+                    OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
+                    PROCESS_QUERY_LIMITED_INFORMATION,
+                },
             },
         },
     };
     use windows_core::{interface, IUnknown, IUnknown_Vtbl};
+
+    use super::WrongMic;
 
     /// Changes the default devices. Microsoft does not document it, but every tool that switches
     /// speakers uses it, and it is the same since Windows 7. Only the last function is called; the
@@ -143,6 +182,57 @@ mod windows_only {
         Ok(())
     }
 
+    /// The apps that record from this device right now.
+    fn listeners(device: &IMMDevice) -> Result<Vec<u32>> {
+        let mut found = Vec::new();
+        // SAFETY: COM objects are valid here.
+        unsafe {
+            let manager: IAudioSessionManager2 = device.Activate(CLSCTX_ALL, None)?;
+            let sessions = manager.GetSessionEnumerator()?;
+            for i in 0..sessions.GetCount()? {
+                let session: IAudioSessionControl2 = sessions.GetSession(i)?.cast()?;
+                if session.GetState()? == AudioSessionStateActive {
+                    found.push(session.GetProcessId()?);
+                }
+            }
+        }
+        Ok(found)
+    }
+
+    fn program(process: u32) -> Result<String> {
+        let mut text = [0u16; 1024];
+        let mut length = text.len() as u32;
+        // SAFETY: Windows writes at most `length` characters, and `Owned` closes the process.
+        unsafe {
+            let process = Owned::new(OpenProcess(
+                PROCESS_QUERY_LIMITED_INFORMATION,
+                false,
+                process,
+            )?);
+            let text = PWSTR(text.as_mut_ptr());
+            QueryFullProcessImageNameW(*process, PROCESS_NAME_WIN32, text, &mut length)?;
+        }
+        Ok(String::from_utf16(&text[..length as usize])?)
+    }
+
+    /// An app that records from another microphone than this one, and not from this one too.
+    pub fn wrong_mic(right: &str) -> Result<Option<WrongMic>> {
+        let (mut good, mut others) = (vec![0, std::process::id()], Vec::new());
+        // SAFETY: as above.
+        unsafe {
+            let all = devices()?.EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE)?;
+            for i in 0..all.GetCount()? {
+                let device = all.Item(i)?;
+                let is_right = id(&device)? == right;
+                // a device may have been unplugged in the meantime
+                let found = listeners(&device).unwrap_or_default();
+                if is_right { &mut good } else { &mut others }.extend(found);
+            }
+        }
+        let wrong = others.into_iter().filter(|p| !good.contains(p));
+        Ok(wrong.flat_map(program).map(|p| WrongMic::new(&p)).next())
+    }
+
     const RUN: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
     const NAME: PCWSTR = w!("SoundSetu");
 
@@ -205,6 +295,11 @@ pub use windows_only::*;
 mod elsewhere {
     use anyhow::Result;
 
+    use super::WrongMic;
+
+    pub fn wrong_mic(_: &str) -> Result<Option<WrongMic>> {
+        Ok(None)
+    }
     pub fn mute() -> Result<Option<String>> {
         Ok(None)
     }
@@ -233,3 +328,17 @@ mod elsewhere {
 
 #[cfg(not(windows))]
 pub use elsewhere::*;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn apps_have_names_that_users_know() {
+        let chrome = WrongMic::new(r"C:\Program Files\Google\Chrome\Application\chrome.exe");
+        assert_eq!(chrome.app, "Chrome");
+        assert_eq!(chrome.settings, "chrome://settings/content/microphone");
+        let other = WrongMic::new(r"D:\Apps\zoom.exe");
+        assert_eq!((other.app.as_str(), other.settings.as_str()), ("Zoom", ""));
+    }
+}

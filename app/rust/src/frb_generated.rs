@@ -696,8 +696,14 @@ const _: fn() = || {
         let _: bool = State.speaker_silent;
         let _: Vec<crate::api::engine::AudioPort> = State.ports;
         let _: Vec<crate::api::engine::AudioPort> = State.peer_ports;
+        let _: Option<crate::api::engine::WrongMic> = State.wrong_mic;
         let _: String = State.address;
         let _: String = State.theme;
+    }
+    {
+        let WrongMic = None::<crate::api::engine::WrongMic>.unwrap();
+        let _: String = WrongMic.app;
+        let _: String = WrongMic.settings;
     }
 };
 
@@ -890,6 +896,17 @@ impl SseDecode for Option<crate::api::engine::Quality> {
     }
 }
 
+impl SseDecode for Option<crate::api::engine::WrongMic> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::engine::WrongMic>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for crate::api::engine::Peer {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -965,6 +982,7 @@ impl SseDecode for crate::api::engine::State {
         let mut var_speakerSilent = <bool>::sse_decode(deserializer);
         let mut var_ports = <Vec<crate::api::engine::AudioPort>>::sse_decode(deserializer);
         let mut var_peerPorts = <Vec<crate::api::engine::AudioPort>>::sse_decode(deserializer);
+        let mut var_wrongMic = <Option<crate::api::engine::WrongMic>>::sse_decode(deserializer);
         let mut var_address = <String>::sse_decode(deserializer);
         let mut var_theme = <String>::sse_decode(deserializer);
         return crate::api::engine::State {
@@ -985,6 +1003,7 @@ impl SseDecode for crate::api::engine::State {
             speaker_silent: var_speakerSilent,
             ports: var_ports,
             peer_ports: var_peerPorts,
+            wrong_mic: var_wrongMic,
             address: var_address,
             theme: var_theme,
         };
@@ -1001,6 +1020,18 @@ impl SseDecode for u8 {
 impl SseDecode for () {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {}
+}
+
+impl SseDecode for crate::api::engine::WrongMic {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_app = <String>::sse_decode(deserializer);
+        let mut var_settings = <String>::sse_decode(deserializer);
+        return crate::api::engine::WrongMic {
+            app: var_app,
+            settings: var_settings,
+        };
+    }
 }
 
 fn pde_ffi_dispatcher_primary_impl(
@@ -1233,6 +1264,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::engine::State> {
             self.0.speaker_silent.into_into_dart().into_dart(),
             self.0.ports.into_into_dart().into_dart(),
             self.0.peer_ports.into_into_dart().into_dart(),
+            self.0.wrong_mic.into_into_dart().into_dart(),
             self.0.address.into_into_dart().into_dart(),
             self.0.theme.into_into_dart().into_dart(),
         ]
@@ -1247,6 +1279,27 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::engine::State>>
     for crate::api::engine::State
 {
     fn into_into_dart(self) -> FrbWrapper<crate::api::engine::State> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::engine::WrongMic> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.app.into_into_dart().into_dart(),
+            self.0.settings.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::engine::WrongMic>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::engine::WrongMic>>
+    for crate::api::engine::WrongMic
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::engine::WrongMic> {
         self.into()
     }
 }
@@ -1430,6 +1483,16 @@ impl SseEncode for Option<crate::api::engine::Quality> {
     }
 }
 
+impl SseEncode for Option<crate::api::engine::WrongMic> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::engine::WrongMic>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for crate::api::engine::Peer {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1505,6 +1568,7 @@ impl SseEncode for crate::api::engine::State {
         <bool>::sse_encode(self.speaker_silent, serializer);
         <Vec<crate::api::engine::AudioPort>>::sse_encode(self.ports, serializer);
         <Vec<crate::api::engine::AudioPort>>::sse_encode(self.peer_ports, serializer);
+        <Option<crate::api::engine::WrongMic>>::sse_encode(self.wrong_mic, serializer);
         <String>::sse_encode(self.address, serializer);
         <String>::sse_encode(self.theme, serializer);
     }
@@ -1520,6 +1584,14 @@ impl SseEncode for u8 {
 impl SseEncode for () {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {}
+}
+
+impl SseEncode for crate::api::engine::WrongMic {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.app, serializer);
+        <String>::sse_encode(self.settings, serializer);
+    }
 }
 
 #[cfg(not(target_family = "wasm"))]

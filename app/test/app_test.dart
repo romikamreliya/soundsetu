@@ -102,6 +102,26 @@ void main() {
     expect(s.mic.onPhone, isTrue);
   });
 
+  testWidgets('says which app does not hear the phone', (tester) async {
+    final s = Session.sample()
+      ..wrongMic = (app: 'Chrome', settings: 'chrome://settings/content/microphone');
+    await showScreen(tester, HomeScreen(session: s), desktopSize);
+    expect(find.textContaining('Chrome uses another microphone'), findsOneWidget);
+    await tester.tap(find.text('Show me how'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('chrome://settings/content/microphone'), findsOneWidget);
+    await tester.tap(find.text('Copy address'));
+    await tester.pumpAndSettle();
+    // the steps stay, the user follows them now
+    expect(find.text('Copied'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    s.update(() => s.wrongMic = (app: 'Zoom', settings: ''));
+    await tester.pump();
+    expect(find.textContaining('Zoom uses another microphone'), findsOneWidget);
+    expect(find.text('Show me how'), findsNothing);
+  });
+
   testWidgets('muting does not change the layout', (tester) async {
     final s = Session.sample();
     await showScreen(tester, HomeScreen(session: s), phoneSize);

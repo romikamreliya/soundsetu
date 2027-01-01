@@ -45,6 +45,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Quality dco_decode_box_autoadd_quality(dynamic raw);
 
   @protected
+  WrongMic dco_decode_box_autoadd_wrong_mic(dynamic raw);
+
+  @protected
   double dco_decode_f_32(dynamic raw);
 
   @protected
@@ -81,6 +84,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Quality? dco_decode_opt_box_autoadd_quality(dynamic raw);
 
   @protected
+  WrongMic? dco_decode_opt_box_autoadd_wrong_mic(dynamic raw);
+
+  @protected
   Peer dco_decode_peer(dynamic raw);
 
   @protected
@@ -102,12 +108,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  WrongMic dco_decode_wrong_mic(dynamic raw);
+
+  @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
 
   @protected
-  RustStreamSink<State> sse_decode_StreamSink_state_Sse(
-    SseDeserializer deserializer,
-  );
+  RustStreamSink<State> sse_decode_StreamSink_state_Sse(SseDeserializer deserializer);
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
@@ -126,6 +133,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Quality sse_decode_box_autoadd_quality(SseDeserializer deserializer);
+
+  @protected
+  WrongMic sse_decode_box_autoadd_wrong_mic(SseDeserializer deserializer);
 
   @protected
   double sse_decode_f_32(SseDeserializer deserializer);
@@ -164,6 +174,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Quality? sse_decode_opt_box_autoadd_quality(SseDeserializer deserializer);
 
   @protected
+  WrongMic? sse_decode_opt_box_autoadd_wrong_mic(SseDeserializer deserializer);
+
+  @protected
   Peer sse_decode_peer(SseDeserializer deserializer);
 
   @protected
@@ -185,16 +198,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
-  void sse_encode_AnyhowException(
-    AnyhowException self,
-    SseSerializer serializer,
-  );
+  WrongMic sse_decode_wrong_mic(SseDeserializer deserializer);
 
   @protected
-  void sse_encode_StreamSink_state_Sse(
-    RustStreamSink<State> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_AnyhowException(AnyhowException self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_state_Sse(RustStreamSink<State> self, SseSerializer serializer);
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
@@ -215,6 +225,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_quality(Quality self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_wrong_mic(WrongMic self, SseSerializer serializer);
+
+  @protected
   void sse_encode_f_32(double self, SseSerializer serializer);
 
   @protected
@@ -227,19 +240,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_link_state(LinkState self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_audio_port(
-    List<AudioPort> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_audio_port(List<AudioPort> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_peer(List<Peer> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_prim_u_8_strict(
-    Uint8List self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer);
 
   @protected
   void sse_encode_lost_reason(LostReason self, SseSerializer serializer);
@@ -251,16 +258,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_peer(Peer? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_problem(
-    Problem? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_problem(Problem? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_quality(
-    Quality? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_quality(Quality? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_wrong_mic(WrongMic? self, SseSerializer serializer);
 
   @protected
   void sse_encode_peer(Peer self, SseSerializer serializer);
@@ -272,10 +276,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_quality(Quality self, SseSerializer serializer);
 
   @protected
-  void sse_encode_record_f_32_f_32(
-    (double, double) self,
-    SseSerializer serializer,
-  );
+  void sse_encode_record_f_32_f_32((double, double) self, SseSerializer serializer);
 
   @protected
   void sse_encode_state(State self, SseSerializer serializer);
@@ -285,6 +286,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_wrong_mic(WrongMic self, SseSerializer serializer);
 }
 
 // Section: wire_class

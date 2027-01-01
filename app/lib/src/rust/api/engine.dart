@@ -12,11 +12,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 String engineVersion() => RustLib.instance.api.crateApiEngineEngineVersion();
 
 /// Start the engine. `dir` keeps the settings. Does nothing if it runs already.
-Future<void> start({
-  required String dir,
-  required String name,
-  required bool isPc,
-}) =>
+Future<void> start({required String dir, required String name, required bool isPc}) =>
     RustLib.instance.api.crateApiEngineStart(dir: dir, name: name, isPc: isPc);
 
 /// How loud the sound is, 0 to 1: what this device sends, and what it hears. Each call starts
@@ -24,8 +20,7 @@ Future<void> start({
 (double, double) levels() => RustLib.instance.api.crateApiEngineLevels();
 
 /// Always false except on Windows.
-bool startsWithWindows() =>
-    RustLib.instance.api.crateApiEngineStartsWithWindows();
+bool startsWithWindows() => RustLib.instance.api.crateApiEngineStartsWithWindows();
 
 void startWithWindows({required bool enabled}) =>
     RustLib.instance.api.crateApiEngineStartWithWindows(enabled: enabled);
@@ -33,28 +28,21 @@ void startWithWindows({required bool enabled}) =>
 /// The state now, and every change after it.
 Stream<State> states() => RustLib.instance.api.crateApiEngineStates();
 
-void openDevice({required String id}) =>
-    RustLib.instance.api.crateApiEngineOpenDevice(id: id);
+void openDevice({required String id}) => RustLib.instance.api.crateApiEngineOpenDevice(id: id);
 
 /// Look for a phone at this address. False if it is not an address.
 bool askAddress({required String address}) =>
     RustLib.instance.api.crateApiEngineAskAddress(address: address);
 
-void enterCode({required String code}) =>
-    RustLib.instance.api.crateApiEngineEnterCode(code: code);
+void enterCode({required String code}) => RustLib.instance.api.crateApiEngineEnterCode(code: code);
 
-void setRoute({required bool micOnPhone, required bool speakerOnPhone}) =>
-    RustLib.instance.api.crateApiEngineSetRoute(
-      micOnPhone: micOnPhone,
-      speakerOnPhone: speakerOnPhone,
-    );
+void setRoute({required bool micOnPhone, required bool speakerOnPhone}) => RustLib.instance.api
+    .crateApiEngineSetRoute(micOnPhone: micOnPhone, speakerOnPhone: speakerOnPhone);
 
-void setMuted({required bool muted}) =>
-    RustLib.instance.api.crateApiEngineSetMuted(muted: muted);
+void setMuted({required bool muted}) => RustLib.instance.api.crateApiEngineSetMuted(muted: muted);
 
 /// Use this microphone or speaker, of this device or the connected one.
-void usePort({required String id}) =>
-    RustLib.instance.api.crateApiEngineUsePort(id: id);
+void usePort({required String id}) => RustLib.instance.api.crateApiEngineUsePort(id: id);
 
 void setQuality({required Quality quality}) =>
     RustLib.instance.api.crateApiEngineSetQuality(quality: quality);
@@ -66,11 +54,9 @@ void retry() => RustLib.instance.api.crateApiEngineRetry();
 
 void disconnect() => RustLib.instance.api.crateApiEngineDisconnect();
 
-void forget({required String id}) =>
-    RustLib.instance.api.crateApiEngineForget(id: id);
+void forget({required String id}) => RustLib.instance.api.crateApiEngineForget(id: id);
 
-void setTheme({required String theme}) =>
-    RustLib.instance.api.crateApiEngineSetTheme(theme: theme);
+void setTheme({required String theme}) => RustLib.instance.api.crateApiEngineSetTheme(theme: theme);
 
 class AudioPort {
   final String id;
@@ -89,11 +75,7 @@ class AudioPort {
 
   @override
   int get hashCode =>
-      id.hashCode ^
-      name.hashCode ^
-      isInput.hashCode ^
-      bluetooth.hashCode ^
-      chosen.hashCode;
+      id.hashCode ^ name.hashCode ^ isInput.hashCode ^ bluetooth.hashCode ^ chosen.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -130,11 +112,7 @@ class Peer {
 
   @override
   int get hashCode =>
-      id.hashCode ^
-      name.hashCode ^
-      isPc.hashCode ^
-      paired.hashCode ^
-      nearby.hashCode;
+      id.hashCode ^ name.hashCode ^ isPc.hashCode ^ paired.hashCode ^ nearby.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -170,6 +148,7 @@ class State {
   final bool speakerSilent;
   final List<AudioPort> ports;
   final List<AudioPort> peerPorts;
+  final WrongMic? wrongMic;
   final String address;
   final String theme;
 
@@ -191,6 +170,7 @@ class State {
     required this.speakerSilent,
     required this.ports,
     required this.peerPorts,
+    this.wrongMic,
     required this.address,
     required this.theme,
   });
@@ -214,6 +194,7 @@ class State {
       speakerSilent.hashCode ^
       ports.hashCode ^
       peerPorts.hashCode ^
+      wrongMic.hashCode ^
       address.hashCode ^
       theme.hashCode;
 
@@ -239,6 +220,25 @@ class State {
           speakerSilent == other.speakerSilent &&
           ports == other.ports &&
           peerPorts == other.peerPorts &&
+          wrongMic == other.wrongMic &&
           address == other.address &&
           theme == other.theme;
+}
+
+class WrongMic {
+  final String app;
+  final String settings;
+
+  const WrongMic({required this.app, required this.settings});
+
+  @override
+  int get hashCode => app.hashCode ^ settings.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WrongMic &&
+          runtimeType == other.runtimeType &&
+          app == other.app &&
+          settings == other.settings;
 }
