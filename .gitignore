@@ -31,3 +31,6 @@ Thumbs.db
 
 # Installers
 /dist/
+
+# The signing key and its password. This repo is public, so they must never be committed.
+/AI-doc/

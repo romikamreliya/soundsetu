@@ -12,9 +12,11 @@
 Your PC has no microphone, or a bad one? Talk into the phone in ChatGPT, Zoom or Meet on the PC,
 and hear the PC on the phone.
 
-> **Status:** in development for Windows and Android. There is no finished download yet. The first one
-> will appear on the [web page](https://romikamreliya.github.io/soundsetu/) and under
-> [Releases](https://github.com/romikamreliya/soundsetu/releases).
+**Download** for Windows and Android: [web page](https://romikamreliya.github.io/soundsetu/) or
+[Releases](https://github.com/romikamreliya/soundsetu/releases)
+
+> **Status:** early version for testing. Windows and Android warn about apps from outside the stores.
+> On Windows, click "More info" and "Run anyway".
 
 ## What it does
 

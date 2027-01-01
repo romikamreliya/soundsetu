@@ -404,7 +404,7 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 - [x] Background ma Wi-Fi jaay ne pacho aave to audio potani mele sharu thay
 - [x] Live level: logo na bar fakt sacho avaj aave ke jay tyare j hale ([rq.md](rq.md) ni vaat); connection status
 - Volume ane Speaker test nathi banavya: phone na volume button ane hala bar e j kaam kare 6e
-- [ ] GitHub par `v0.1.0-alpha` (APK + Windows installer)
+- [x] GitHub par `v0.1.0-alpha` (APK + Windows installer), 1 January 2027 e public thayu
 
 #### 4B: Call ane Mic only (`v0.2-alpha`)
 
@@ -481,7 +481,7 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 - [x] `release.yml`: `v0.1.0-alpha` jevo tag push karo etle installer, APK ane SHA-256 sathe **draft** release bane; GitHub par "Publish" dabavo tyare j public thay. Shu navu 6e te [CHANGELOG.md](CHANGELOG.md) ma
 - [x] Windows installer ([soundsetu.iss](installers/windows/soundsetu.iss)): admin vagar, chalu app upar update 3 second ma, kadhta kai pachhal na rahe (01-01-2027 PC par test)
 - [ ] GitHub secrets `ANDROID_KEY` ane `ANDROID_KEY_PASSWORD` mukva, pachi pehlo tag
-- [x] [README.md](README.md): screenshots, 3-step guide, madad, build. Release pachi "Status" ane download link badalvi
+- [x] [README.md](README.md): screenshots, 3-step guide, madad, build.
 - [x] Web page banavyu: [site/index.html](site/index.html), GitHub Pages par `pages.yml` muke. Download button navi release jate shodhe (`.exe` ane `.apk`)
 - [x] Web page online: https://romikamreliya.github.io/soundsetu/
 - [ ] `main` nu rakshan: badha mate pull request ane owner ni manjuri (`gh auth login` pachi)
