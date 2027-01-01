@@ -2,6 +2,7 @@
 
 pub mod codec;
 pub mod device;
+pub mod loudness;
 pub mod playout;
 pub mod resample;
 pub mod sender;

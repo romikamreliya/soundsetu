@@ -44,6 +44,10 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: Gap.m),
             SpeakerSwitch(session: session),
           ],
+          if (session.volume case final volume? when session.speaker.onPhone) ...[
+            const SizedBox(height: Gap.m),
+            VolumePanel(session: session, volume: volume),
+          ],
         ],
       );
       final choices = Column(
@@ -195,6 +199,63 @@ class SpeakerSwitch extends StatelessWidget {
                 if (i > 0) VerticalDivider(width: 1, thickness: 1, color: c.line),
                 Expanded(child: choice(p)),
               ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The volume of the phone, also from the PC. The buttons of the phone move it too.
+class VolumePanel extends StatefulWidget {
+  const VolumePanel({super.key, required this.session, required this.volume});
+  final Session session;
+  final int volume;
+
+  @override
+  State<VolumePanel> createState() => _VolumePanelState();
+}
+
+class _VolumePanelState extends State<VolumePanel> {
+  /// Under the finger. The phone answers a little later and must not pull it back.
+  double? _dragged;
+
+  void _set(double value) {
+    final before = (_dragged ?? widget.volume).round();
+    setState(() => _dragged = value);
+    if (value.round() != before) widget.session.setVolume(value.round());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final value = _dragged ?? widget.volume.toDouble();
+    final percent = '${value.round()}%';
+    return Panel(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Gap.m, 12, Gap.m, Gap.xs),
+          child: Column(
+            children: [
+              ExcludeSemantics(
+                child: Row(
+                  children: [
+                    Expanded(child: Text('Speaker volume', style: context.text.titleMedium)),
+                    Text(percent, style: context.text.bodyMedium),
+                  ],
+                ),
+              ),
+              Semantics(
+                label: 'Speaker volume',
+                child: Slider(
+                  value: value,
+                  max: 100,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  semanticFormatterCallback: (v) => '${v.round()}%',
+                  onChanged: widget.session.link == LinkState.connected ? _set : null,
+                  onChangeEnd: (_) => setState(() => _dragged = null),
+                ),
+              ),
             ],
           ),
         ),

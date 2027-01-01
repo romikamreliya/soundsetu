@@ -6,13 +6,17 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `node`, `quit`, `send`
+// These functions are ignored because they are not marked as `pub`: `next_volume`, `node`, `quit`, `send`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Engine`
 
 String engineVersion() => RustLib.instance.api.crateApiEngineEngineVersion();
 
 /// Start the engine. `dir` keeps the settings. Does nothing if it runs already.
-Future<void> start({required String dir, required String name, required bool isPc}) =>
+Future<void> start({
+  required String dir,
+  required String name,
+  required bool isPc,
+}) =>
     RustLib.instance.api.crateApiEngineStart(dir: dir, name: name, isPc: isPc);
 
 /// How loud the sound is, 0 to 1: what this device sends, and what it hears. Each call starts
@@ -20,7 +24,8 @@ Future<void> start({required String dir, required String name, required bool isP
 (double, double) levels() => RustLib.instance.api.crateApiEngineLevels();
 
 /// Always false except on Windows.
-bool startsWithWindows() => RustLib.instance.api.crateApiEngineStartsWithWindows();
+bool startsWithWindows() =>
+    RustLib.instance.api.crateApiEngineStartsWithWindows();
 
 void startWithWindows({required bool enabled}) =>
     RustLib.instance.api.crateApiEngineStartWithWindows(enabled: enabled);
@@ -28,21 +33,32 @@ void startWithWindows({required bool enabled}) =>
 /// The state now, and every change after it.
 Stream<State> states() => RustLib.instance.api.crateApiEngineStates();
 
-void openDevice({required String id}) => RustLib.instance.api.crateApiEngineOpenDevice(id: id);
+void openDevice({required String id}) =>
+    RustLib.instance.api.crateApiEngineOpenDevice(id: id);
 
 /// Look for a phone at this address. False if it is not an address.
 bool askAddress({required String address}) =>
     RustLib.instance.api.crateApiEngineAskAddress(address: address);
 
-void enterCode({required String code}) => RustLib.instance.api.crateApiEngineEnterCode(code: code);
+void enterCode({required String code}) =>
+    RustLib.instance.api.crateApiEngineEnterCode(code: code);
 
-void setRoute({required bool micOnPhone, required bool speakerOnPhone}) => RustLib.instance.api
-    .crateApiEngineSetRoute(micOnPhone: micOnPhone, speakerOnPhone: speakerOnPhone);
+void setRoute({required bool micOnPhone, required bool speakerOnPhone}) =>
+    RustLib.instance.api.crateApiEngineSetRoute(
+      micOnPhone: micOnPhone,
+      speakerOnPhone: speakerOnPhone,
+    );
 
-void setMuted({required bool muted}) => RustLib.instance.api.crateApiEngineSetMuted(muted: muted);
+void setMuted({required bool muted}) =>
+    RustLib.instance.api.crateApiEngineSetMuted(muted: muted);
 
 /// Use this microphone or speaker, of this device or the connected one.
-void usePort({required String id}) => RustLib.instance.api.crateApiEngineUsePort(id: id);
+void usePort({required String id}) =>
+    RustLib.instance.api.crateApiEngineUsePort(id: id);
+
+/// How loud the phone plays, 0 to 100.
+void setVolume({required int volume}) =>
+    RustLib.instance.api.crateApiEngineSetVolume(volume: volume);
 
 void setQuality({required Quality quality}) =>
     RustLib.instance.api.crateApiEngineSetQuality(quality: quality);
@@ -54,20 +70,28 @@ void retry() => RustLib.instance.api.crateApiEngineRetry();
 
 void disconnect() => RustLib.instance.api.crateApiEngineDisconnect();
 
-void forget({required String id}) => RustLib.instance.api.crateApiEngineForget(id: id);
+void forget({required String id}) =>
+    RustLib.instance.api.crateApiEngineForget(id: id);
 
-void setTheme({required String theme}) => RustLib.instance.api.crateApiEngineSetTheme(theme: theme);
+void setTheme({required String theme}) =>
+    RustLib.instance.api.crateApiEngineSetTheme(theme: theme);
 
 void lookForUpdates({required bool enabled}) =>
     RustLib.instance.api.crateApiEngineLookForUpdates(enabled: enabled);
 
 /// The version in this signed list, if it is newer than this app. An error if the list is not ours.
 Update? newerVersion({required List<int> list, required List<int> signature}) =>
-    RustLib.instance.api.crateApiEngineNewerVersion(list: list, signature: signature);
+    RustLib.instance.api.crateApiEngineNewerVersion(
+      list: list,
+      signature: signature,
+    );
 
 /// An error if the downloaded file is damaged or not ours.
 Future<void> checkDownload({required String file, required String sha256}) =>
-    RustLib.instance.api.crateApiEngineCheckDownload(file: file, sha256: sha256);
+    RustLib.instance.api.crateApiEngineCheckDownload(
+      file: file,
+      sha256: sha256,
+    );
 
 class AudioPort {
   final String id;
@@ -86,7 +110,11 @@ class AudioPort {
 
   @override
   int get hashCode =>
-      id.hashCode ^ name.hashCode ^ isInput.hashCode ^ bluetooth.hashCode ^ chosen.hashCode;
+      id.hashCode ^
+      name.hashCode ^
+      isInput.hashCode ^
+      bluetooth.hashCode ^
+      chosen.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -123,7 +151,11 @@ class Peer {
 
   @override
   int get hashCode =>
-      id.hashCode ^ name.hashCode ^ isPc.hashCode ^ paired.hashCode ^ nearby.hashCode;
+      id.hashCode ^
+      name.hashCode ^
+      isPc.hashCode ^
+      paired.hashCode ^
+      nearby.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -160,6 +192,7 @@ class State {
   final bool speakerSilent;
   final List<AudioPort> ports;
   final List<AudioPort> peerPorts;
+  final int? volume;
   final WrongMic? wrongMic;
   final String address;
   final String theme;
@@ -184,6 +217,7 @@ class State {
     required this.speakerSilent,
     required this.ports,
     required this.peerPorts,
+    this.volume,
     this.wrongMic,
     required this.address,
     required this.theme,
@@ -210,6 +244,7 @@ class State {
       speakerSilent.hashCode ^
       ports.hashCode ^
       peerPorts.hashCode ^
+      volume.hashCode ^
       wrongMic.hashCode ^
       address.hashCode ^
       theme.hashCode ^
@@ -238,6 +273,7 @@ class State {
           speakerSilent == other.speakerSilent &&
           ports == other.ports &&
           peerPorts == other.peerPorts &&
+          volume == other.volume &&
           wrongMic == other.wrongMic &&
           address == other.address &&
           theme == other.theme &&
@@ -249,7 +285,11 @@ class Update {
   final String file;
   final String sha256;
 
-  const Update({required this.version, required this.file, required this.sha256});
+  const Update({
+    required this.version,
+    required this.file,
+    required this.sha256,
+  });
 
   @override
   int get hashCode => version.hashCode ^ file.hashCode ^ sha256.hashCode;

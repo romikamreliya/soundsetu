@@ -115,6 +115,26 @@ mod android {
     }
 
     #[no_mangle]
+    extern "system" fn Java_io_github_romikamreliya_soundsetu_AudioPorts_tellVolume(
+        _: *mut c_void,
+        _: *mut c_void,
+        volume: i32,
+    ) {
+        if let Some(node) = super::node() {
+            node.send(super::Command::VolumeIs(volume.clamp(0, 100) as u8));
+        }
+    }
+
+    /// Waits for it. -1: nothing yet, ask again.
+    #[no_mangle]
+    extern "system" fn Java_io_github_romikamreliya_soundsetu_AudioPorts_nextVolume(
+        _: *mut c_void,
+        _: *mut c_void,
+    ) -> i32 {
+        crate::api::engine::next_volume().map_or(-1, i32::from)
+    }
+
+    #[no_mangle]
     extern "system" fn Java_io_github_romikamreliya_soundsetu_SoundService_status(
         _: *mut c_void,
         _: *mut c_void,

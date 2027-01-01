@@ -403,7 +403,8 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 - [x] Android: battery optimization band karvani option (Settings > "Keep sound running")
 - [x] Background ma Wi-Fi jaay ne pacho aave to audio potani mele sharu thay
 - [x] Live level: logo na bar fakt sacho avaj aave ke jay tyare j hale ([rq.md](rq.md) ni vaat); connection status
-- Volume ane Speaker test nathi banavya: phone na volume button ane hala bar e j kaam kare 6e
+- [x] Speaker volume no slider, 0.1.3 thi: PC ane phone banne par, phone na volume button sathe jodayelo. Dhimo avaj (jem ke ChatGPT) aape-aap vadhe. Pixel 5a par 01-01-2027 test
+- Speaker test nathi banavyo: hala bar e j kaam kare 6e
 - [x] GitHub par `v0.1.0-alpha` (APK + Windows installer), 1 January 2027 e public thayu
 
 #### 4B: Call ane Mic only (`v0.2-alpha`)

@@ -138,6 +138,9 @@ class Session extends ChangeNotifier {
   /// The PC's own speaker is muted while its sound plays on the phone.
   bool speakerSilent = false;
 
+  /// How loud the phone plays, 0 to 100. Null if it did not say, like versions before 0.1.3.
+  int? volume = 80;
+
   /// This device's address in the network, or empty.
   String address = '192.168.1.20';
 
@@ -233,6 +236,7 @@ class Session extends ChangeNotifier {
     setPort(Endpoint(phone, next));
   }
 
+  void setVolume(int percent) => update(() => volume = percent);
   void setMuted(bool on) => update(() => muted = on);
   void setQuality(Quality q) => update(() => quality = q);
   void setCleanVoice(bool on) => update(() => cleanVoice = on);
@@ -363,6 +367,7 @@ class LiveSession extends Session {
     code = s.code;
     wrongCode = s.wrongCode;
     speakerSilent = s.speakerSilent;
+    volume = s.volume;
     address = s.address;
     // the phone cannot know, and the PC says so itself
     micDriverReady = thisIs == DeviceKind.phone || s.virtualMicReady;
@@ -404,6 +409,12 @@ class LiveSession extends Session {
   void setLooksForUpdates(bool on) => engine.lookForUpdates(enabled: on);
   @override
   void askToRunFreely() => platform.askToRunFreely();
+
+  @override
+  void setVolume(int percent) {
+    super.setVolume(percent);
+    engine.setVolume(volume: percent);
+  }
 
   @override
   void setMuted(bool on) => engine.setMuted(muted: on);

@@ -16,13 +16,14 @@ use std::{
 use anyhow::{anyhow, Context, Result};
 use soundsetu_audio::{
     device::{self, Input, Running},
+    loudness::Loudness,
     playout::{Peak, Playout, Stats},
     sender::{Sender, Source},
     testing,
 };
 use soundsetu_net::{connect, Fingerprint, Identity, Link, Listener};
 use soundsetu_protocol::{
-    AudioPacket, AudioPort, Capabilities, Control, DeviceId, Endpoint, Quality, Route,
+    AudioPacket, AudioPort, Capabilities, Codec, Control, DeviceId, Endpoint, Quality, Route,
     StreamFormat, PROTOCOL_VERSION,
 };
 use tokio::{
@@ -140,6 +141,8 @@ pub struct State {
     /// Microphones and speakers of this device, and of the connected one.
     pub ports: Vec<AudioPort>,
     pub peer_ports: Vec<AudioPort>,
+    /// How loud the phone plays, 0 to 100. `None` until the phone has said so.
+    pub volume: Option<u8>,
     /// PC: this app should hear the phone, but it records from another microphone.
     pub wrong_mic: Option<WrongMic>,
     /// This device's address in the network.
@@ -172,6 +175,10 @@ pub enum Command {
     UsePort(String),
     /// Phone: everything Android can record from and play on, with its numbers.
     Ports(Vec<(AudioPort, i32)>),
+    /// How loud the phone should play, 0 to 100.
+    Volume(u8),
+    /// Phone: what Android has now, for example after its volume buttons.
+    VolumeIs(u8),
     Quality(Quality),
     CleanVoice(bool),
     Retry,
@@ -198,6 +205,8 @@ pub struct Config {
 pub struct Node {
     commands: mpsc::UnboundedSender<Command>,
     pub state: watch::Receiver<State>,
+    /// Phone: the volume Android should set. Every change is a new wish, also to the same value.
+    pub volume_wish: watch::Receiver<Option<u8>>,
     meters: Arc<Mutex<Meters>>,
 }
 
@@ -223,6 +232,7 @@ impl Node {
         }
         let (commands, command_rx) = mpsc::unbounded_channel();
         let (state_tx, state) = watch::channel(State::default());
+        let (wish_tx, volume_wish) = watch::channel(None);
         let saved = &store.saved;
         let mut actor = Actor {
             route: Wish {
@@ -244,12 +254,15 @@ impl Node {
             wrong_code: false,
             revision: 0,
             silent: None,
+            keep_muted: None,
             mic_taken: false,
             pc_mic: None,
             problem: None,
             ports: Ports::default(),
             looked_at: Instant::now(),
             peer_ports: Vec::new(),
+            volume: None,
+            volume_wish: wish_tx,
             wrong_mic: None,
             meters: Arc::default(),
             address: String::new(),
@@ -268,6 +281,7 @@ impl Node {
         Ok(Self {
             commands,
             state,
+            volume_wish,
             meters,
         })
     }
@@ -450,6 +464,7 @@ struct Actor {
     revision: u64,
     /// The speaker that was default when SoundSetu made it silent.
     silent: Option<String>,
+    keep_muted: Option<pc::KeepMuted>,
     /// SoundSetu made "CABLE Output" the microphone of Windows, and keeps it filled.
     mic_taken: bool,
     pc_mic: Option<PcMic>,
@@ -457,6 +472,9 @@ struct Actor {
     ports: Ports,
     looked_at: Instant,
     peer_ports: Vec<AudioPort>,
+    /// Of the phone, on both devices.
+    volume: Option<u8>,
+    volume_wish: watch::Sender<Option<u8>>,
     wrong_mic: Option<WrongMic>,
     meters: Arc<Mutex<Meters>>,
     /// This device's address, empty without a network.
@@ -550,6 +568,14 @@ impl Actor {
             if matches!(active.phase, Phase::Up) {
                 let message = Control::CapabilitiesChanged(caps);
                 let _ = active.link.send(&message).await;
+            }
+        }
+    }
+
+    async fn tell_volume(&mut self) {
+        if let (Some(active), Some(volume)) = (&mut self.active, self.volume) {
+            if matches!(active.phase, Phase::Up) {
+                let _ = active.link.send(&Control::Volume(volume)).await;
             }
         }
     }
@@ -754,6 +780,7 @@ impl Actor {
             speaker_silent: saved.silenced.is_some(),
             ports: self.ports.list.clone(),
             peer_ports: self.peer_ports.clone(),
+            volume: self.volume,
             wrong_mic: self.wrong_mic.clone(),
             address: self.address.clone(),
             theme: saved.theme.clone(),
@@ -792,6 +819,9 @@ impl Actor {
 
     fn open(&mut self, id: String) {
         if let Some(peer) = self.peer(&id) {
+            if self.config.is_pc && self.other.as_ref().is_some_and(|o| o.id != id) {
+                self.volume = None; // it was another phone's
+            }
             self.other = Some(peer);
             self.target = Some(id);
             self.wrong_code = false;
@@ -961,6 +991,9 @@ impl Actor {
 
     fn leave(&mut self) {
         self.peer_ports.clear();
+        if self.config.is_pc {
+            self.volume = None;
+        }
         self.target = None;
         self.other = None;
         self.set(LinkState::Idle);
@@ -1018,6 +1051,20 @@ impl Actor {
                 let ports = ports::on_phone(found, &self.store.saved.ports);
                 self.set_ports(ports).await;
                 self.sound().await;
+            }
+            Command::Volume(volume) => {
+                // a phone that never told its volume cannot change it either
+                if !self.config.is_pc || self.volume.is_some() {
+                    self.volume = Some(volume.min(100));
+                    if !self.config.is_pc {
+                        self.volume_wish.send_replace(self.volume);
+                    }
+                    self.tell_volume().await;
+                }
+            }
+            Command::VolumeIs(volume) => {
+                self.volume = Some(volume.min(100));
+                self.tell_volume().await;
             }
             Command::Quality(quality) => {
                 let wish = Wish {
@@ -1129,6 +1176,13 @@ impl Actor {
                 self.use_port(&id).await;
                 self.sound().await;
             }
+            Control::Volume(volume) if up => {
+                // no answer: the PC knows what it asked for, and Android tells if it is different
+                self.volume = Some(volume.min(100));
+                if !self.config.is_pc {
+                    self.volume_wish.send_replace(self.volume);
+                }
+            }
             Control::Stats { loss_pct, .. } if up => active.health.1 = health(loss_pct),
             Control::Bye => {
                 let trusted = active.trusted;
@@ -1174,6 +1228,9 @@ impl Actor {
         self.route.muted = false;
         self.set(LinkState::Connected);
         self.tell_ports().await;
+        if !self.config.is_pc {
+            self.tell_volume().await;
+        }
         if self.config.is_pc {
             self.look_at_ports().await;
             self.wish(self.route).await;
@@ -1482,7 +1539,7 @@ impl Actor {
                 problem = Some(Problem::VirtualMic);
             } else if p.open.is_none() && again {
                 let target = p.target.clone();
-                match play(&active.link, p.stream_id, p.format, target, test).await {
+                match play(&active.link, p.stream_id, p.format, target, !is_pc, test).await {
                     Ok(open) => {
                         p.open = Some(open);
                         p.counted = (0, 0);
@@ -1504,10 +1561,13 @@ impl Actor {
         let sends_pc_sound = is_pc && active.sending.is_some();
         self.problem = problem;
         // also when another speaker was chosen in the meantime
-        if sends_pc_sound && !test && self.silent != now_silent {
-            self.sound_on().await;
+        if sends_pc_sound && !test {
+            if self.silent != now_silent {
+                self.sound_on().await;
+                self.silent = now_silent;
+            }
+            // also later: another device may be in its place, or the keeper could not start
             self.sound_off().await;
-            self.silent = now_silent;
         }
     }
 
@@ -1515,17 +1575,47 @@ impl Actor {
         self.ports.has_cable || self.config.test_port.is_some()
     }
 
-    /// Make the PC's own speaker silent. It stays silent when the connection breaks: nobody
-    /// should suddenly hear a private call.
+    /// Make the PC's own speaker silent, and keep it so. It stays silent when the connection
+    /// breaks: nobody should suddenly hear a private call.
     async fn sound_off(&mut self) {
         match blocking(pc::mute).await.and_then(|r| r) {
-            Ok(id) => self.store.change(|s| s.silenced = id),
+            Ok(Some(id)) => self.store.change(|s| s.silenced = Some(id)),
+            Ok(None) => {} // silent already
             Err(e) => log::warn!("cannot mute the speaker: {e:#}"),
+        }
+        let Some(id) = self.silent.as_ref() else {
+            return;
+        };
+        let id = id.trim_start_matches(WASAPI).to_string();
+        match &self.keep_muted {
+            Some(k) if k.id == id => {
+                if k.was_on() {
+                    log::info!("the speaker was turned on, and is muted again");
+                    // also if the user had muted it before: now it should be on afterwards
+                    self.store.change(|s| s.silenced = Some(id));
+                }
+            }
+            _ => {
+                self.stop_keeping_muted().await;
+                let keep = blocking(move || pc::KeepMuted::start(id)).await;
+                match keep.and_then(|r| r) {
+                    Ok(keep) => self.keep_muted = Some(keep),
+                    Err(e) => log::warn!("cannot keep the speaker muted: {e:#}"),
+                }
+            }
+        }
+    }
+
+    async fn stop_keeping_muted(&mut self) {
+        if let Some(keep) = self.keep_muted.take() {
+            let _ = blocking(move || drop(keep)).await;
         }
     }
 
     async fn sound_on(&mut self) {
         self.silent = None;
+        // first, or it would mute the speaker again
+        self.stop_keeping_muted().await;
         if let Some(id) = self.store.saved.silenced.clone() {
             if let Err(e) = blocking(move || pc::unmute(&id)).await.and_then(|r| r) {
                 log::warn!("cannot unmute the speaker: {e:#}");
@@ -1628,9 +1718,14 @@ async fn play(
     stream_id: u8,
     format: StreamFormat,
     target: Target,
+    on_phone: bool,
     test: bool,
 ) -> Result<(Running, Arc<Stats>)> {
-    let (playout, stats) = receive_audio(link, stream_id, format)?;
+    let (mut playout, stats) = receive_audio(link, stream_id, format)?;
+    // the apps of a PC are not equally loud. Lossless means that nothing is changed.
+    if on_phone && format.codec != Codec::Pcm16 {
+        playout.loudness = Some(Loudness::default());
+    }
     let running = blocking(move || {
         if test {
             Ok(testing::play_silently(playout))

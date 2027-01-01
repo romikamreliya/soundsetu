@@ -36,19 +36,31 @@ impl WrongMic {
 
 #[cfg(windows)]
 mod windows_only {
-    use std::{ffi::c_void, ptr::null};
+    use std::{
+        ffi::c_void,
+        ptr::null,
+        sync::{
+            atomic::{AtomicBool, Ordering::Relaxed},
+            mpsc, Arc,
+        },
+        thread,
+    };
 
     use anyhow::{Context, Result};
     use windows::{
-        core::{w, Interface, Owned, GUID, HRESULT, HSTRING, PCWSTR, PWSTR},
+        core::{implement, w, Interface, Owned, GUID, HRESULT, HSTRING, PCWSTR, PWSTR},
         Win32::{
             Devices::FunctionDiscovery::PKEY_Device_DeviceDesc,
             Foundation::PROPERTYKEY,
             Media::Audio::{
                 eCapture, eCommunications, eConsole, eMultimedia, eRender, AudioSessionStateActive,
-                ERole, Endpoints::IAudioEndpointVolume, IAudioSessionControl2,
-                IAudioSessionManager2, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator,
-                DEVICE_STATE_ACTIVE,
+                ERole,
+                Endpoints::{
+                    IAudioEndpointVolume, IAudioEndpointVolumeCallback,
+                    IAudioEndpointVolumeCallback_Impl,
+                },
+                IAudioSessionControl2, IAudioSessionManager2, IMMDevice, IMMDeviceEnumerator,
+                MMDeviceEnumerator, AUDIO_VOLUME_NOTIFICATION_DATA, DEVICE_STATE_ACTIVE,
             },
             System::{
                 Com::{
@@ -138,6 +150,95 @@ mod windows_only {
             volume(&device)?.SetMute(false, null())?;
         }
         Ok(())
+    }
+
+    /// Windows calls this when somebody changes the volume or the mute of the speaker.
+    #[implement(IAudioEndpointVolumeCallback)]
+    struct Changed(mpsc::Sender<bool>);
+
+    impl IAudioEndpointVolumeCallback_Impl for Changed_Impl {
+        fn OnNotify(&self, now: *mut AUDIO_VOLUME_NOTIFICATION_DATA) -> windows_core::Result<()> {
+            // SAFETY: Windows gives valid data, or nothing.
+            if unsafe { now.as_ref() }.is_some_and(|now| !now.bMuted.as_bool()) {
+                // it must not be changed in here, so the thread does it
+                let _ = self.0.send(true);
+            }
+            Ok(())
+        }
+    }
+
+    /// Mutes the speaker again at once whenever something turns it on, like the volume keys of a
+    /// keyboard. Dropping it ends that, and leaves the speaker as it is.
+    pub struct KeepMuted {
+        pub id: String,
+        was_on: Arc<AtomicBool>,
+        /// `true`: look at the speaker. `false`: stop.
+        tell: mpsc::Sender<bool>,
+        thread: Option<thread::JoinHandle<()>>,
+    }
+
+    impl KeepMuted {
+        pub fn start(id: String) -> Result<Self> {
+            let (tell, told) = mpsc::channel();
+            let (ready_tx, ready) = mpsc::channel();
+            let was_on = Arc::new(AtomicBool::new(false));
+            let (speaker, changed, on) = (id.clone(), Changed(tell.clone()), was_on.clone());
+            let thread = thread::Builder::new()
+                .name("soundsetu-mute".into())
+                .spawn(move || {
+                    let open = || -> Result<_> {
+                        // SAFETY: COM objects are valid here, and stay on this thread.
+                        unsafe {
+                            let device = devices()?.GetDevice(&HSTRING::from(speaker))?;
+                            let volume = volume(&device)?;
+                            let changed: IAudioEndpointVolumeCallback = changed.into();
+                            volume.RegisterControlChangeNotify(&changed)?;
+                            Ok((volume, changed))
+                        }
+                    };
+                    let (volume, changed) = match open() {
+                        Ok(all) => all,
+                        Err(e) => return drop(ready_tx.send(Err(e))),
+                    };
+                    let _ = ready_tx.send(Ok(()));
+                    while told.recv() == Ok(true) {
+                        // SAFETY: as above.
+                        unsafe {
+                            if volume.GetMute().is_ok_and(|m| !m.as_bool())
+                                && volume.SetMute(true, null()).is_ok()
+                            {
+                                on.store(true, Relaxed);
+                            }
+                        }
+                    }
+                    // SAFETY: it was registered above.
+                    let _ = unsafe { volume.UnregisterControlChangeNotify(&changed) };
+                })?;
+            let keeper = Self {
+                id,
+                was_on,
+                tell,
+                thread: Some(thread),
+            };
+            ready.recv().context("the thread stopped")??;
+            // it may have changed just before
+            let _ = keeper.tell.send(true);
+            Ok(keeper)
+        }
+
+        /// Whether the speaker was turned on since the last call.
+        pub fn was_on(&self) -> bool {
+            self.was_on.swap(false, Relaxed)
+        }
+    }
+
+    impl Drop for KeepMuted {
+        fn drop(&mut self) {
+            let _ = self.tell.send(false);
+            if let Some(t) = self.thread.take() {
+                let _ = t.join();
+            }
+        }
     }
 
     /// The default microphone, and the one for calls. Windows keeps two.
@@ -348,6 +449,17 @@ mod elsewhere {
     }
     pub fn unmute(_: &str) -> Result<()> {
         Ok(())
+    }
+    pub struct KeepMuted {
+        pub id: String,
+    }
+    impl KeepMuted {
+        pub fn start(id: String) -> Result<Self> {
+            Ok(Self { id })
+        }
+        pub fn was_on(&self) -> bool {
+            false
+        }
     }
     pub fn use_speaker(_: &str) -> Result<()> {
         Ok(())

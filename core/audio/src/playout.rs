@@ -29,7 +29,7 @@ use anyhow::Result;
 use rtrb::{Consumer, Producer, RingBuffer};
 use soundsetu_protocol::{AudioPacket, StreamFormat};
 
-use crate::{codec::Decoder, resample::Resampler};
+use crate::{codec::Decoder, loudness::Loudness, resample::Resampler};
 
 const MS: i64 = 48;
 /// Packets remembered while they wait to be played. More than enough for one second.
@@ -153,6 +153,8 @@ pub struct Playout {
     clock: i64,
     /// Loudness, 0 to 1.
     pub volume: f32,
+    /// Makes quiet sound louder. Off at first.
+    pub loudness: Option<Loudness>,
 }
 
 /// Everything before the resampler.
@@ -279,6 +281,7 @@ impl Playout {
             resampler: Resampler::new(1.0),
             clock: 0,
             volume: 1.0,
+            loudness: None,
         };
         Ok((PacketSink(tx), playout, stats))
     }
@@ -299,6 +302,10 @@ impl Playout {
             let sample = self.resampler.next(|| Some(self.source.sample()));
             let sample = sample.unwrap_or_default();
             peak = peak.max(sample[0].abs()).max(sample[1].abs());
+            let sample = match &mut self.loudness {
+                Some(l) => l.next(sample),
+                None => sample,
+            };
             *frame = sample.map(|s| s * self.volume);
         }
         self.source.stats.peak.add(peak);

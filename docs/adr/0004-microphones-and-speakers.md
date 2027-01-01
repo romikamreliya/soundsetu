@@ -31,6 +31,21 @@ microphone before, so a PC microphone is never opened without a reason.
 **The microphone of a Bluetooth headset** needs Android's phone call mode. The sound for the headset
 then goes the same way, or Android would move it to the phone's speaker.
 
+**One volume, and it is the phone's own** (since 0.1.3). The slider sets Android's media volume, or the call
+volume while the microphone of a Bluetooth headset is on, so it and the volume buttons never disagree. The phone tells
+its volume and the PC asks for another one (`Control::Volume`). The volume of Windows does not matter: the same tone
+arrived at -11.9 dB with Windows at 100, 50 and 10 %. The volume inside an app, like the one of YouTube, does.
+
+**Quiet sound is made louder on the phone** (`loudness.rs`), by up to 18 dB. Voice chats were much quieter than videos
+(reported with ChatGPT). Windows also lowers other apps by 80 % (14 dB) during calls unless the user turned that off; whether that happened
+here was not measured. A tone at -25.9 dB came out at -12.0 dB, one at -11.9 dB was not changed. "Lossless" is left
+alone, and so is the microphone.
+
+**The PC is muted again at once when something turns it on** while the phone plays (`pc::KeepMuted`). Until 0.1.2 it
+was muted only once, and then both devices played. The volume keys of a keyboard turn the sound on with every press, so
+looking twice a second was not enough: 20 presses in 2 seconds left the speaker on for 1085 ms. Now Windows
+tells us, and it was on for 9 to 11 ms, never longer than 2 ms at a time.
+
 ## Checked with a Pixel 5a
 
 | What | Result |

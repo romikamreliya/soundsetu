@@ -5,11 +5,21 @@ import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import kotlin.concurrent.thread
+import kotlin.math.roundToInt
 
-/** Tells the Rust engine which microphones and speakers this phone has, now and when it changes. */
+/**
+ * Tells the Rust engine which microphones and speakers this phone has, now and when it changes. Also
+ * keeps the volume of the phone and of the app the same.
+ */
 object AudioPorts {
     // `app/rust/src/native.rs`
     @JvmStatic private external fun tell(ports: String)
+    @JvmStatic private external fun tellVolume(percent: Int)
+    @JvmStatic private external fun nextVolume(): Int
 
     init {
         System.loadLibrary("rust_lib_soundsetu")
@@ -17,6 +27,10 @@ object AudioPorts {
 
     private var audio: AudioManager? = null
     private var headsetMic = false
+    private val main = Handler(Looper.getMainLooper())
+
+    /** Stream and step that the engine knows. */
+    private var known: Pair<Int, Int>? = null
 
     private val changes = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>?) = look()
@@ -28,6 +42,42 @@ object AudioPorts {
         audio = context.applicationContext.getSystemService(AudioManager::class.java)
         // this also calls `look` for everything that is there already
         audio?.registerAudioDeviceCallback(changes, null)
+        thread(isDaemon = true, name = "soundsetu-volume") {
+            while (true) {
+                val percent = nextVolume()
+                if (percent >= 0) main.post { setVolume(percent) }
+            }
+        }
+    }
+
+    /** The volume that the buttons of the phone change while SoundSetu plays. */
+    private fun stream() =
+        if (headsetMic) AudioManager.STREAM_VOICE_CALL else AudioManager.STREAM_MUSIC
+
+    /** Tell the engine when the volume is not what it knows. */
+    fun lookAtVolume() {
+        val audio = audio ?: return
+        // some devices, like TVs, have no volume of their own
+        if (audio.isVolumeFixed) return
+        val stream = stream()
+        val now = stream to audio.getStreamVolume(stream)
+        if (now == known) return
+        known = now
+        tellVolume((now.second * 100f / audio.getStreamMaxVolume(stream)).roundToInt())
+    }
+
+    private fun setVolume(percent: Int) {
+        val audio = audio ?: return
+        val stream = stream()
+        val step = (percent * audio.getStreamMaxVolume(stream) / 100f).roundToInt()
+        try {
+            audio.setStreamVolume(stream, step, 0)
+        } catch (e: SecurityException) {
+            Log.w("SoundSetu", "cannot change the volume", e)
+        }
+        // Android may refuse, for example to protect the ears. Then the app shows what it is.
+        known = if (audio.getStreamVolume(stream) == step) stream to step else null
+        lookAtVolume()
     }
 
     private fun look() {

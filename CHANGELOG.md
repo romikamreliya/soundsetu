@@ -1,5 +1,15 @@
 # Changes
 
+## 0.1.3
+
+- **Speaker volume in the app.** Change how loud the phone plays, on the phone or from the PC. The volume
+  buttons of the phone move the same slider
+- **Quiet apps are as loud as the others.** A voice chat that is much quieter than a video is made louder. Loud
+  sound stays as it is, and "Lossless" changes nothing
+- The PC stays silent while its sound plays on the phone, also after a press of the volume keys
+
+Update both devices. With an older version on the phone, the PC shows no slider.
+
 ## 0.1.2
 
 - **Loudspeaker or earpiece with one tap.** Hear the PC loud, or quietly at your ear like in a phone call.

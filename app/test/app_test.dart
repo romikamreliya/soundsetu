@@ -89,6 +89,29 @@ void main() {
     expect(find.text('Earpiece'), findsNothing);
   });
 
+  testWidgets('the volume of the phone follows the slider and its buttons', (tester) async {
+    final s = Session.sample();
+    await showScreen(tester, HomeScreen(session: s), phoneSize);
+    expect(find.text('80%'), findsOneWidget);
+    await tester.drag(find.byType(Slider), const Offset(400, 0));
+    await tester.pump();
+    expect(s.volume, 100);
+    expect(find.text('100%'), findsOneWidget);
+    // the buttons of the phone
+    s.update(() => s.volume = 40);
+    await tester.pump();
+    expect(find.text('40%'), findsOneWidget);
+
+    // the phone has an older version, or the sound is on the PC
+    s.update(() => s.volume = null);
+    await tester.pump();
+    expect(find.byType(Slider), findsNothing);
+    s.update(() => s.volume = 40);
+    s.setMode(AudioMode.micOnly);
+    await tester.pump();
+    expect(find.byType(Slider), findsNothing);
+  });
+
   test('a headset plays while the speaker is automatic', () {
     final s = Session.sample();
     s.phone = Device('Phone', DeviceKind.phone, [

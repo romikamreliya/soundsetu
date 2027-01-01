@@ -156,6 +156,9 @@ pub enum Control {
     CapabilitiesChanged(Capabilities),
     /// Use this microphone or speaker of yours, by [`AudioPort::id`].
     UsePort(String),
+    /// How loud the phone plays, 0 to 100. From the phone: it is so now. From the PC: make it so.
+    /// Versions before 0.1.3 skip it.
+    Volume(u8),
     /// Any device may send this.
     RequestRoute(Route),
     /// Only the Main device sends this.
@@ -273,6 +276,7 @@ mod tests {
                 stream_id: 3,
                 format: Quality::Voice.format(),
             },
+            Control::Volume(80),
             Control::Bye,
         ] {
             assert_eq!(Control::decode(&c.encode()), Some(c));

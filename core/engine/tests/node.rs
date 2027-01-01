@@ -289,6 +289,18 @@ fn the_pc_chooses_between_the_microphones_of_the_phone() {
         chosen(&s.peer_ports).as_deref() == Some("headset")
     });
 
+    // the PC offers no volume before the phone has one
+    pc.node.send(Command::Volume(10));
+    phone.node.send(Command::VolumeIs(40));
+    pc.wait("the volume of the phone", 3, |s| s.volume == Some(40));
+    assert_eq!(*phone.node.volume_wish.borrow(), None);
+    pc.node.send(Command::Volume(100));
+    phone.wait("full volume", 3, |s| s.volume == Some(100));
+    assert_eq!(*phone.node.volume_wish.borrow(), Some(100));
+    phone.node.send(Command::Volume(70));
+    pc.wait("less volume", 3, |s| s.volume == Some(70));
+    assert_eq!(*phone.node.volume_wish.borrow(), Some(70));
+
     // both sides can show how loud it is
     for d in [&pc, &phone] {
         d.node.levels();

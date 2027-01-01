@@ -16,7 +16,7 @@ pub use soundsetu_engine::{
     update::Update,
     AudioPort, Quality,
 };
-use tokio::runtime::Runtime;
+use tokio::{runtime::Runtime, sync::watch};
 
 use crate::frb_generated::StreamSink;
 
@@ -104,6 +104,7 @@ pub struct _State {
     pub speaker_silent: bool,
     pub ports: Vec<AudioPort>,
     pub peer_ports: Vec<AudioPort>,
+    pub volume: Option<u8>,
     pub wrong_mic: Option<WrongMic>,
     pub address: String,
     pub theme: String,
@@ -128,6 +129,26 @@ static ENGINE: OnceLock<Engine> = OnceLock::new();
 #[frb(ignore)]
 pub(crate) fn node() -> Option<&'static Node> {
     ENGINE.get().map(|e| &e.node)
+}
+
+/// Wait until Android should change the volume. `None`: nothing yet, ask again.
+#[frb(ignore)]
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub(crate) fn next_volume() -> Option<u8> {
+    static WISH: Mutex<Option<watch::Receiver<Option<u8>>>> = Mutex::new(None);
+    let pause = || std::thread::sleep(std::time::Duration::from_millis(500));
+    let Some(e) = ENGINE.get() else {
+        pause();
+        return None;
+    };
+    let mut wish = WISH.lock().ok()?;
+    let wish = wish.get_or_insert_with(|| e.node.volume_wish.clone());
+    if e.runtime.block_on(wish.changed()).is_err() {
+        pause();
+        return None;
+    }
+    let volume = *wish.borrow_and_update();
+    volume
 }
 
 /// Say goodbye to the other device. For the end of the app.
@@ -248,6 +269,12 @@ pub fn set_muted(muted: bool) {
 #[frb(sync)]
 pub fn use_port(id: String) {
     send(Command::UsePort(id));
+}
+
+/// How loud the phone plays, 0 to 100.
+#[frb(sync)]
+pub fn set_volume(volume: u8) {
+    send(Command::Volume(volume));
 }
 
 #[frb(sync)]

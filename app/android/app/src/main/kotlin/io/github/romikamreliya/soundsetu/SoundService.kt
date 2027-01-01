@@ -45,6 +45,7 @@ class SoundService : Service() {
             if (now % 8 == IDLE || waitedLong) return stopSelf()
             AudioPorts.useHeadsetMic(now % 8 == CONNECTED && now and 32 != 0)
             darkAtTheEar(now % 8 == CONNECTED && now and 64 != 0)
+            AudioPorts.lookAtVolume()
             if (now != shown) {
                 shown = now
                 getSystemService(NotificationManager::class.java).notify(ID, notification(now))
