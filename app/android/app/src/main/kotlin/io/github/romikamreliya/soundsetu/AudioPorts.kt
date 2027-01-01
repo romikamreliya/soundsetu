@@ -63,6 +63,12 @@ object AudioPorts {
             TYPE_BLE_HEADSET,
             TYPE_BLE_SPEAKER,
             -> "bluetooth:$product" to product.ifEmpty { "Bluetooth" }
+            AudioDeviceInfo.TYPE_HDMI, AudioDeviceInfo.TYPE_HDMI_ARC -> "tv" to "TV or monitor"
+            AudioDeviceInfo.TYPE_LINE_ANALOG,
+            AudioDeviceInfo.TYPE_LINE_DIGITAL,
+            AudioDeviceInfo.TYPE_AUX_LINE,
+            -> "line" to "Audio cable"
+            AudioDeviceInfo.TYPE_DOCK -> "dock" to "Dock"
             // as a speaker it is the same headset again, in the quality of phone calls
             AudioDeviceInfo.TYPE_BLUETOOTH_SCO ->
                 if (d.isSource) "bluetooth:$product" to product.ifEmpty { "Bluetooth" } else null

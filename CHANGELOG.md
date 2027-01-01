@@ -5,6 +5,7 @@
 - **Loudspeaker or earpiece with one tap.** Hear the PC loud, or quietly at your ear like in a phone call.
   The choice is on the main screen of the phone and of the PC. A headset appears there too
 - With the earpiece, the phone's screen turns off at the ear, so your cheek taps nothing
+- A TV, an audio cable or a dock at the phone also appears in the list of speakers
 - The PC app says when Chrome needs a restart to show the microphone's new name
 
 **From 0.1.1:** press "Update" in the app, on the PC and on the phone.
