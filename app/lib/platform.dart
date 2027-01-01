@@ -35,6 +35,17 @@ Future<void> askToRunFreely() async {
   if (Platform.isAndroid) await _android.invokeMethod<void>('askToRunFreely');
 }
 
+/// Put the downloaded version in the place of this one.
+Future<void> install(String file) async {
+  if (Platform.isAndroid) {
+    await _android.invokeMethod<void>('install', file);
+  } else {
+    // it ends this app, and opens the new one
+    const quiet = ['/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART'];
+    await Process.start(file, quiet, mode: ProcessStartMode.detached);
+  }
+}
+
 /// Open a web page or a page of the Windows settings.
 Future<void> openOnPc(String address) async {
   if (Platform.isWindows) await Process.start('explorer', [address]);

@@ -79,7 +79,7 @@ class DevicesScreen extends StatelessWidget {
         appBar: AppBar(
           title: Text('Connect your $other'),
           actions: [
-            SettingsButton(session: session),
+            TopButtons(session: session),
             const SizedBox(width: Gap.s),
           ],
         ),

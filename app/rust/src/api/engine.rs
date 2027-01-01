@@ -8,11 +8,12 @@ use anyhow::Result;
 use flutter_rust_bridge::frb;
 use soundsetu_engine::{
     node::{Command, Config, Node},
-    pc,
+    pc, update,
 };
 pub use soundsetu_engine::{
     node::{Health, LinkState, LostReason, Peer, Problem, State},
     pc::WrongMic,
+    update::Update,
     AudioPort, Quality,
 };
 use tokio::runtime::Runtime;
@@ -106,6 +107,14 @@ pub struct _State {
     pub wrong_mic: Option<WrongMic>,
     pub address: String,
     pub theme: String,
+    pub look_for_updates: bool,
+}
+
+#[frb(mirror(Update))]
+pub struct _Update {
+    pub version: String,
+    pub file: String,
+    pub sha256: String,
 }
 
 struct Engine {
@@ -269,4 +278,20 @@ pub fn forget(id: String) {
 #[frb(sync)]
 pub fn set_theme(theme: String) {
     send(Command::Theme(theme));
+}
+
+#[frb(sync)]
+pub fn look_for_updates(enabled: bool) {
+    send(Command::LookForUpdates(enabled));
+}
+
+/// The version in this signed list, if it is newer than this app. An error if the list is not ours.
+#[frb(sync)]
+pub fn newer_version(list: Vec<u8>, signature: Vec<u8>) -> Result<Option<Update>> {
+    update::newer(&list, &signature)
+}
+
+/// An error if the downloaded file is damaged or not ours.
+pub fn check_download(file: String, sha256: String) -> Result<()> {
+    update::check(file.as_ref(), &sha256)
 }

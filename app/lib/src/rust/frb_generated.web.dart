@@ -45,6 +45,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Quality dco_decode_box_autoadd_quality(dynamic raw);
 
   @protected
+  Update dco_decode_box_autoadd_update(dynamic raw);
+
+  @protected
   WrongMic dco_decode_box_autoadd_wrong_mic(dynamic raw);
 
   @protected
@@ -66,6 +69,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Peer> dco_decode_list_peer(dynamic raw);
 
   @protected
+  List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
@@ -82,6 +88,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Quality? dco_decode_opt_box_autoadd_quality(dynamic raw);
+
+  @protected
+  Update? dco_decode_opt_box_autoadd_update(dynamic raw);
 
   @protected
   WrongMic? dco_decode_opt_box_autoadd_wrong_mic(dynamic raw);
@@ -106,6 +115,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void dco_decode_unit(dynamic raw);
+
+  @protected
+  Update dco_decode_update(dynamic raw);
 
   @protected
   WrongMic dco_decode_wrong_mic(dynamic raw);
@@ -135,6 +147,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Quality sse_decode_box_autoadd_quality(SseDeserializer deserializer);
 
   @protected
+  Update sse_decode_box_autoadd_update(SseDeserializer deserializer);
+
+  @protected
   WrongMic sse_decode_box_autoadd_wrong_mic(SseDeserializer deserializer);
 
   @protected
@@ -156,6 +171,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Peer> sse_decode_list_peer(SseDeserializer deserializer);
 
   @protected
+  List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
@@ -172,6 +190,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Quality? sse_decode_opt_box_autoadd_quality(SseDeserializer deserializer);
+
+  @protected
+  Update? sse_decode_opt_box_autoadd_update(SseDeserializer deserializer);
 
   @protected
   WrongMic? sse_decode_opt_box_autoadd_wrong_mic(SseDeserializer deserializer);
@@ -196,6 +217,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_decode_unit(SseDeserializer deserializer);
+
+  @protected
+  Update sse_decode_update(SseDeserializer deserializer);
 
   @protected
   WrongMic sse_decode_wrong_mic(SseDeserializer deserializer);
@@ -225,6 +249,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_quality(Quality self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_update(Update self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_wrong_mic(WrongMic self, SseSerializer serializer);
 
   @protected
@@ -246,6 +273,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_peer(List<Peer> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer);
 
   @protected
@@ -262,6 +292,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_quality(Quality? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_update(Update? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_wrong_mic(WrongMic? self, SseSerializer serializer);
@@ -286,6 +319,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_update(Update self, SseSerializer serializer);
 
   @protected
   void sse_encode_wrong_mic(WrongMic self, SseSerializer serializer);

@@ -1396,7 +1396,7 @@ checksum = "5974e397833d890f2f74963408e0d4a6cd8eda2f6a445ae06750291b5d7a997e"
 
 [[package]]
 name = "rust_lib_soundsetu"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "flutter_rust_bridge",
@@ -1590,7 +1590,7 @@ dependencies = [
 
 [[package]]
 name = "soundsetu-audio"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "audio_thread_priority",
@@ -1604,7 +1604,7 @@ dependencies = [
 
 [[package]]
 name = "soundsetu-engine"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "if-addrs",
@@ -1623,7 +1623,7 @@ dependencies = [
 
 [[package]]
 name = "soundsetu-net"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "quinn",
@@ -1636,7 +1636,7 @@ dependencies = [
 
 [[package]]
 name = "soundsetu-protocol"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",

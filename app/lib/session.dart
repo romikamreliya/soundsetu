@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'platform.dart' as platform;
 import 'src/rust/api/engine.dart' as engine;
 import 'src/rust/api/engine.dart' show Health, LinkState, LostReason, Problem, Quality;
+import 'updates.dart';
 
 export 'src/rust/api/engine.dart' show Health, LinkState, LostReason, Problem, Quality;
 
@@ -80,12 +82,13 @@ class Session extends ChangeNotifier {
         AudioPort('Phone speaker'),
         AudioPort('Bluetooth headset', bluetooth: true),
       ]) {
+    updates = Updates(dir: '');
     trusted = [other];
     _mic = _endpoint(onPhone: true, mic: true);
     _speaker = _endpoint(onPhone: true, mic: false);
   }
 
-  Session._live(this.thisIs, this.appVersion, Device here, Device other)
+  Session._live(this.thisIs, this.appVersion, this.updates, Device here, Device other)
     : pc = thisIs == DeviceKind.pc ? here : other,
       phone = thisIs == DeviceKind.pc ? other : here {
     _mic = _endpoint(onPhone: true, mic: true);
@@ -95,6 +98,7 @@ class Session extends ChangeNotifier {
   /// The device this app is running on.
   final DeviceKind thisIs;
   final String appVersion;
+  late final Updates updates;
 
   Device pc;
   Device phone;
@@ -140,7 +144,7 @@ class Session extends ChangeNotifier {
   bool micDriverReady = true;
 
   /// What other PC apps call that microphone.
-  String micName = 'CABLE Output';
+  String micName = 'SoundSetu';
 
   Stage get stage => switch (link) {
     LinkState.idle => Stage.devices,
@@ -170,6 +174,10 @@ class Session extends ChangeNotifier {
   /// PC: the app starts with Windows, in the background.
   bool startsWithWindows = false;
   void setStartsWithWindows(bool on) => update(() => startsWithWindows = on);
+
+  /// Look for a newer version of the app once a day.
+  bool looksForUpdates = true;
+  void setLooksForUpdates(bool on) => update(() => looksForUpdates = on);
 
   /// Phone: Android does not stop the app to save battery.
   bool runsFreely = false;
@@ -220,7 +228,8 @@ class Session extends ChangeNotifier {
 
 /// The real devices, driven by the Rust engine.
 class LiveSession extends Session {
-  LiveSession._(super.thisIs, super.appVersion, super.here, super.other) : super._live();
+  LiveSession._(super.thisIs, super.appVersion, super.updates, super.here, super.other)
+    : super._live();
 
   // until the other device has sent its list
   static const _phonePorts = [
@@ -239,6 +248,7 @@ class LiveSession extends Session {
     final session = LiveSession._(
       thisIs,
       engine.engineVersion(),
+      Updates(dir: '${about.dir}${Platform.pathSeparator}update'),
       Device(about.name, thisIs, const []),
       _device(null, const [], thisIs == DeviceKind.pc ? DeviceKind.phone : DeviceKind.pc),
     );
@@ -252,6 +262,7 @@ class LiveSession extends Session {
       if (!first.isCompleted) first.complete();
     });
     await first.future;
+    unawaited(session._lookForUpdates());
     return session;
   }
 
@@ -271,6 +282,18 @@ class LiveSession extends Session {
   Future<void> _lookAtBattery() async {
     final free = await platform.runsFreely();
     if (free != runsFreely) update(() => runsFreely = free);
+  }
+
+  Future<void> _lookForUpdates() async {
+    await updates.clean();
+    // the sound comes first
+    await Future<void>.delayed(const Duration(seconds: 5));
+    while (true) {
+      if (looksForUpdates) await updates.look();
+      // perhaps the network was not there yet
+      final again = updates.step == UpdateStep.unknown ? 1 : 24;
+      await Future<void>.delayed(Duration(hours: again));
+    }
   }
 
   String theme = '';
@@ -313,6 +336,7 @@ class LiveSession extends Session {
     micDriverReady = thisIs == DeviceKind.phone || s.virtualMicReady;
     micName = s.virtualMicName;
     theme = s.theme;
+    looksForUpdates = s.lookForUpdates;
     if (thisIs == DeviceKind.phone && link != LinkState.idle) platform.keepRunning();
     notifyListeners();
   }
@@ -344,6 +368,8 @@ class LiveSession extends Session {
     update(() => startsWithWindows = engine.startsWithWindows());
   }
 
+  @override
+  void setLooksForUpdates(bool on) => engine.lookForUpdates(enabled: on);
   @override
   void askToRunFreely() => platform.askToRunFreely();
 

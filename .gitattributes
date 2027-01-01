@@ -1,0 +1,2 @@
+# signed: one changed line ending and the signature does not fit any more
+core/engine/tests/release/* -text

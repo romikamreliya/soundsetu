@@ -40,7 +40,7 @@ use crate::{
 };
 
 /// The audio library puts this before the id that Windows uses.
-const WASAPI: &str = "wasapi:";
+pub(crate) const WASAPI: &str = "wasapi:";
 const TICK: Duration = Duration::from_millis(500);
 /// A device that has not answered for this long is not nearby anymore.
 const FORGET_NEARBY: Duration = Duration::from_secs(5);
@@ -145,6 +145,7 @@ pub struct State {
     /// This device's address in the network.
     pub address: String,
     pub theme: String,
+    pub look_for_updates: bool,
 }
 
 /// How loud the sound is right now.
@@ -178,6 +179,7 @@ pub enum Command {
     Disconnect,
     Forget(String),
     Theme(String),
+    LookForUpdates(bool),
     /// Say goodbye before the app ends.
     Quit(oneshot::Sender<()>),
 }
@@ -755,6 +757,7 @@ impl Actor {
             wrong_mic: self.wrong_mic.clone(),
             address: self.address.clone(),
             theme: saved.theme.clone(),
+            look_for_updates: saved.look_for_updates,
         };
         let active = self.active.as_ref();
         let playing = active.and_then(|a| a.playing.as_ref()?.open.as_ref());
@@ -1059,6 +1062,7 @@ impl Actor {
                 });
             }
             Command::Theme(theme) => self.store.change(|s| s.theme = theme),
+            Command::LookForUpdates(on) => self.store.change(|s| s.look_for_updates = on),
             Command::Quit(_) => {} // handled by `run`
         }
     }

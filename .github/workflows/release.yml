@@ -1,5 +1,6 @@
-# Push a tag like v0.1.0 or v0.1.0-alpha, and a draft release with all files appears. It becomes
-# public when somebody presses "Publish release" on GitHub.
+# Push a tag like v0.1.1, and a draft release with all files appears. It becomes
+# public when somebody presses "Publish release" on GitHub. Installed apps then offer it as an update.
+# A tag like v0.2.0-beta makes a pre-release, which apps do not offer.
 #
 # Before: the same version in app/pubspec.yaml (with a higher number after the plus sign),
 # app/rust/Cargo.toml and core/Cargo.toml, and what is new in CHANGELOG.md.
@@ -115,10 +116,20 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
+          KEY: ${{ secrets.ANDROID_KEY }}
+          PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           awk -v v="$VERSION" '/^## /{on = ($2 == v); next} on' CHANGELOG.md > notes.md
           cd dist
           sha256sum SoundSetu-* > SHA256SUMS.txt
+          # apps only install files from a list with this signature: core/engine/src/update.rs
+          base64 -d <<< "$KEY" > "$RUNNER_TEMP/soundsetu.jks"
+          openssl dgst -sha256 -sign "$RUNNER_TEMP/soundsetu.jks" -passin env:PASSWORD \
+            -out SHA256SUMS.txt.sig SHA256SUMS.txt
+          openssl rsa -RSAPublicKey_in -inform DER -in ../core/engine/src/release-key.der \
+            -pubout -out "$RUNNER_TEMP/public.pem"
+          openssl dgst -sha256 -verify "$RUNNER_TEMP/public.pem" \
+            -signature SHA256SUMS.txt.sig SHA256SUMS.txt
           case "$GITHUB_REF_NAME" in *-*) early=--prerelease ;; *) early= ;; esac
           gh release create "$GITHUB_REF_NAME" --draft $early --verify-tag \
             --title "SoundSetu ${GITHUB_REF_NAME#v}" --notes-file ../notes.md *

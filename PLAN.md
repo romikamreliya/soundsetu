@@ -480,23 +480,23 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 
 - [x] `release.yml`: `v0.1.0-alpha` jevo tag push karo etle installer, APK ane SHA-256 sathe **draft** release bane; GitHub par "Publish" dabavo tyare j public thay. Shu navu 6e te [CHANGELOG.md](CHANGELOG.md) ma
 - [x] Windows installer ([soundsetu.iss](installers/windows/soundsetu.iss)): admin vagar, chalu app upar update 3 second ma, kadhta kai pachhal na rahe (01-01-2027 PC par test)
-- [ ] GitHub secrets `ANDROID_KEY` ane `ANDROID_KEY_PASSWORD` mukva, pachi pehlo tag
+- [x] GitHub secrets `ANDROID_KEY` ane `ANDROID_KEY_PASSWORD` mukya; pehli release `v0.1.0-alpha`
 - [x] [README.md](README.md): screenshots, 3-step guide, madad, build.
 - [x] Web page banavyu: [site/index.html](site/index.html), GitHub Pages par `pages.yml` muke. Download button navi release jate shodhe (`.exe` ane `.apk`)
 - [x] Web page online: https://romikamreliya.github.io/soundsetu/
-- [ ] `main` nu rakshan: badha mate pull request ane owner ni manjuri (`gh auth login` pachi)
+- [x] `main` nu rakshan: badha mate pull request ane owner ni manjuri
 - [x] Android mate potani signing key, repo ni bahar. Key khovay to update na aapi shakay, etle **backup jaruri**
 - [ ] Troubleshooting: firewall, router isolation, driver, permissions
 - [ ] Version: ek j jagya e (`1.2.3`), app, installer, APK ane release tag badha e j vapre; Settings ma dekhay
-- [ ] Update, VS Code jevu ([rq.md](rq.md) ni vaat):
+- [x] Update, VS Code jevu ([rq.md](rq.md) ni vaat), 0.1.1 thi ([docs/adr/0005-updates.md](docs/adr/0005-updates.md)). 01-01-2027 PC ane Pixel 5a par 0.1.0 thi 0.1.1 test; PC par asli GitHub mathi aakho rasto 0.1.2 vakhte pehli vaar chalshe:
   - App divas ma ek vaar GitHub Releases ma navu version juve (koi user data nathi mokalto; Settings ma band kari shakay)
   - Navu hoy to nano "Update" button. Call chalu hoy tyare kyarey pote restart na thay
   - Click: download, pachi SHA-256 ane amari signing key check. Khotu hoy to install na thay
   - Windows: installer chupchap chale ane app fari khule. Android: system nu "Update" dabavvu pade, Google no niyam 6e
-  - Protocol badlay to banne device ne "update karo" spasht kahe
+- [ ] Protocol badlay to banne device ne "update karo" spasht kahe
 - [x] Uninstall test: audio setting ane app files saaf thay
-- [ ] VB-Audio ne puchhvu: virtual mic nu naam Windows ma "SoundSetu (Virtual Cable)" karvu barabar 6e? User call par vaat kare 6e. Tya sudhi "CABLE Output" rahe. Ha pade to `ports.rs` ma `USE_OUR_NAME` true karvu, ane README + web page badalva
-- [ ] Uninstall vakhte virtual mic nu naam "SoundSetu" mathi pachhu "CABLE Output" karvu
+- [x] Virtual mic nu naam "SoundSetu (Virtual Cable)", 0.1.1 thi: VB-Audio ne vandho nathi (user e call par puchhyu, 01-01-2027). Email ma pan ha lakhavi levi saru
+- [x] Uninstall vakhte virtual mic nu naam "SoundSetu" mathi pachhu "CABLE Output" thay
 
 **Distribution kharch ane limits:**
 

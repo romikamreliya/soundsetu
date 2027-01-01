@@ -10,9 +10,11 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 /** The other side of `lib/platform.dart`. */
 class MainActivity : FlutterActivity() {
@@ -44,6 +46,10 @@ class MainActivity : FlutterActivity() {
                         askToRunFreely()
                         result.success(null)
                     }
+                    "install" -> {
+                        install(File(call.arguments as String))
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -62,6 +68,16 @@ class MainActivity : FlutterActivity() {
         } catch (e: ActivityNotFoundException) {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))
         }
+    }
+
+    /** Android asks the user, and refuses a file that is not signed with the key of this app. */
+    private fun install(apk: File) {
+        val address = FileProvider.getUriForFile(this, "$packageName.update", apk)
+        startActivity(
+            Intent(Intent.ACTION_VIEW)
+                .setDataAndType(address, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+        )
     }
 
     private fun askPermissions(result: MethodChannel.Result) {

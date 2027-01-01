@@ -1,5 +1,5 @@
-; Inno Setup 6: iscc /DVersion=0.1.0 installers\windows\soundsetu.iss
-; Needs a finished "flutter build windows --release". The result is dist\SoundSetu-0.1.0-Setup.exe.
+; Inno Setup 6: iscc /DVersion=0.1.1 installers\windows\soundsetu.iss
+; Needs a finished "flutter build windows --release". The result is dist\SoundSetu-0.1.1-Setup.exe.
 #ifndef Version
   #error Call it with /DVersion=1.2.3
 #endif
@@ -55,18 +55,18 @@ Filename: "{app}\soundsetu.exe"; Description: "Open SoundSetu"; Flags: nowait po
 Type: filesandordirs; Name: "{userappdata}\SoundSetu"
 
 [Code]
-// The app gives the microphone and the speaker back to Windows before it ends.
-procedure EndApp;
+// "--quit": the app gives the microphone and the speaker back to Windows before it ends.
+procedure RunApp(What: String);
 var
   Code: Integer;
 begin
   if FileExists(ExpandConstant('{app}\soundsetu.exe')) then
-    Exec(ExpandConstant('{app}\soundsetu.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
+    Exec(ExpandConstant('{app}\soundsetu.exe'), What, '', SW_HIDE, ewWaitUntilTerminated, Code);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
-  EndApp;
+  RunApp('--quit');
   Result := '';
 end;
 
@@ -74,7 +74,9 @@ procedure CurUninstallStepChanged(Step: TUninstallStep);
 begin
   if Step = usUninstall then
   begin
-    EndApp;
+    RunApp('--quit');
+    // the microphone of VB-CABLE gets its own name back
+    RunApp('--leave');
     // "Start with Windows"
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'SoundSetu');
   end;

@@ -35,6 +35,16 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     }
     return EXIT_SUCCESS;
   }
+  // The uninstaller, after --quit.
+  if (wcsstr(command_line, L"--leave")) {
+    HMODULE engine = ::LoadLibraryW(L"rust_lib_soundsetu.dll");
+    auto leave = reinterpret_cast<void (*)()>(
+        engine ? ::GetProcAddress(engine, "soundsetu_leave") : nullptr);
+    if (leave) {
+      leave();
+    }
+    return EXIT_SUCCESS;
+  }
   if (quit) {
     return EXIT_SUCCESS;
   }

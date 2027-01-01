@@ -55,15 +55,15 @@ another one (`pc::wrong_mic`, audio sessions of Windows) and names the app on th
 Chrome refuses to open `chrome://settings/...` from outside, so the app shows the steps and copies
 the address. Checked with Chrome 159; the address for Edge is not checked.
 
-## The virtual microphone could be called "SoundSetu"
+## The virtual microphone is called "SoundSetu"
 
-**Off for now** (`USE_OUR_NAME` in `ports.rs`): the first releases keep "CABLE Output" until VB-Audio
-agrees. A microphone that was renamed by a test version gets its own name back.
+Since 0.1.1. VB-Audio told the user on the phone on 2027-01-01 that they do not mind. Uninstalling SoundSetu
+gives the microphone its own name back (`soundsetu.exe --leave`).
 
 Users looked for the app's name in the microphone lists of other apps. The first time the phone
 becomes the microphone, SoundSetu renames "CABLE Output" like the sound settings of Windows do
 (`pc::rename`, no administrator needed). Apps then show "SoundSetu (Virtual Cable)". The
-user chose this name on 2027-01-01 and asks VB-Audio about it. A name the user gave is left alone.
+user chose this name on 2027-01-01. A name the user gave is left alone.
 
 - It stays for good. Chrome remembers microphones by name, so changing it back and forth would make
   Chrome forget the choice each time. After the one change the user has to choose it once more.
@@ -71,8 +71,7 @@ user chose this name on 2027-01-01 and asks VB-Audio about it. A name the user g
   the device disappears from every list until the name is written again.
 - VB-Audio's terms (read 2027-01-01: licensing page, manual, shop terms) say nothing about the name of
   the device. They do forbid to "modify, adapt or arrange" the software "in any manner". We change a
-  setting of Windows and no file of VB-CABLE, which we read as allowed, but only VB-Audio can say so:
-  ask before the first public release. They also ask that users can tell VB-CABLE is from VB-Audio. So the app, the README
+  setting of Windows and no file of VB-CABLE. VB-Audio agreed, so far only on the phone. They also ask that users can tell VB-CABLE is from VB-Audio. So the app, the README
   and the web page name VB-CABLE, its origin and that it is donationware.
 - Only "SoundSetu", without brackets, is not possible (tried 2027-01-01). Windows builds the full name
   as "name (interface name)" and refuses to have it written directly. An empty interface name gives

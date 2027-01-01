@@ -34,6 +34,9 @@ pub struct Saved {
     pub clean_voice: bool,
     /// For the app; the engine does not look at it.
     pub theme: String,
+    /// For the app: look on GitHub for a newer version.
+    #[serde(default = "yes")]
+    pub look_for_updates: bool,
     /// The PC speaker that SoundSetu made silent. Still here after a crash.
     pub silenced: Option<String>,
     /// Microphone and speaker of this device that the user chose.
@@ -42,6 +45,10 @@ pub struct Saved {
     /// The microphones Windows used before SoundSetu took their place. Still here after a crash.
     #[serde(default)]
     pub mic_before: Option<(String, String)>,
+}
+
+fn yes() -> bool {
+    true
 }
 
 pub struct Store {
@@ -104,6 +111,7 @@ impl Saved {
             quality: Quality::Balanced,
             clean_voice: true,
             theme: String::new(),
+            look_for_updates: true,
             silenced: None,
             ports: Choice::default(),
             mic_before: None,
@@ -133,6 +141,12 @@ mod tests {
         let again = Store::open(&dir).unwrap();
         assert_eq!(again.saved, store.saved);
         assert_eq!(again.saved.identity().fingerprint(), me);
+
+        // settings of 0.1.0 do not know about updates
+        let mut old = serde_json::to_value(&store.saved).unwrap();
+        old.as_object_mut().unwrap().remove("look_for_updates");
+        fs::write(dir.join("soundsetu.json"), old.to_string()).unwrap();
+        assert_eq!(Store::open(&dir).unwrap().saved, store.saved);
 
         fs::write(dir.join("soundsetu.json"), b"{\"cert\":").unwrap();
         let fresh = Store::open(&dir).unwrap();

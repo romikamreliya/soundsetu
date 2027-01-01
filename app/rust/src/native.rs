@@ -81,6 +81,12 @@ pub extern "C" fn soundsetu_quit() {
     quit();
 }
 
+/// For the uninstaller: nothing of SoundSetu stays in Windows.
+#[no_mangle]
+pub extern "C" fn soundsetu_leave() {
+    let _ = soundsetu_engine::ports::give_cable_its_name();
+}
+
 /// Called from `SoundService.kt` and `AudioPorts.kt`. The first two arguments are the Java
 /// environment and class.
 #[cfg(target_os = "android")]

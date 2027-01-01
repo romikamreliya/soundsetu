@@ -7,6 +7,7 @@ pub mod pairing;
 pub mod pc;
 pub mod ports;
 pub mod store;
+pub mod update;
 
 use std::time::{Duration, Instant};
 
@@ -100,6 +101,6 @@ mod tests {
 
     #[test]
     fn version_names_the_protocol() {
-        assert_eq!(version(), "0.1.0 (protocol 1)");
+        assert!(version().ends_with(" (protocol 1)"));
     }
 }

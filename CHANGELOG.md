@@ -1,5 +1,22 @@
 # Changes
 
+## 0.1.1
+
+- **Updates inside the app.** When there is a new version, an "Update" button appears next to the settings.
+  Nothing is installed before you press it. It can be turned off in the settings
+- Other apps on the PC now show the phone as the microphone **"SoundSetu (Virtual Cable)"**, not "CABLE
+  Output". If Chrome or another app remembered the old name, choose the new one once
+- Uninstalling SoundSetu on the PC gives the microphone its old name back
+
+**From 0.1.0:** this one time, install the new version by hand over the old one. Do not uninstall the
+old one first, then the settings and paired devices stay.
+
+**Install:** the Setup file on the PC, the APK on the phone. Windows and Android warn about apps from
+outside the stores. On Windows, click "More info" and "Run anyway". Android may offer to scan the app.
+
+**To use the phone as a microphone,** the PC also needs [VB-CABLE](https://www.vb-cable.com), donationware
+by VB-Audio.
+
 ## 0.1.0
 
 The first version, for testing. Windows 10 or 11 and Android 8 or newer.

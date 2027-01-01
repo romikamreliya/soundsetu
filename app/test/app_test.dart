@@ -8,6 +8,7 @@ import 'package:soundsetu/licenses.dart';
 import 'package:soundsetu/main.dart';
 import 'package:soundsetu/session.dart';
 import 'package:soundsetu/theme/tokens.dart';
+import 'package:soundsetu/updates.dart';
 import 'package:soundsetu/widgets/bridge.dart';
 
 import 'screens.dart';
@@ -228,6 +229,24 @@ void main() {
     await tester.tap(find.text('Search there'));
     await tester.pump();
     expect(find.textContaining('Type an address like'), findsOneWidget);
+  });
+
+  testWidgets('an update is offered, and nothing starts without the user', (tester) async {
+    final s = Session.sample();
+    await showScreen(tester, HomeScreen(session: s), phoneSize);
+    expect(find.text('Update'), findsNothing);
+    findUpdate(s);
+    await showScreen(tester, HomeScreen(session: s), phoneSize);
+    s.update(() {});
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Update'));
+    await tester.pumpAndSettle();
+    expect(find.text('SoundSetu 0.1.2'), findsOneWidget);
+    expect(find.textContaining('The sound stops'), findsOneWidget);
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+    expect(find.text('Update'), findsOneWidget);
+    expect(s.updates.step, UpdateStep.ready);
   });
 
   // A layout overflow fails the test, so this covers every screen at the sizes that matter.

@@ -14,10 +14,9 @@ pub const CABLE_IN: &str = "CABLE Input";
 const CABLE_OUT: &str = "CABLE Output";
 /// Windows puts a second name in brackets behind it, always.
 const CABLE_MAKER: &str = "VB-Audio Virtual Cable";
+const ORIGINAL_NAME: Name = (CABLE_OUT, CABLE_MAKER);
 /// The name that users find more easily in the lists of other apps.
 const OUR_NAME: Name = ("SoundSetu", "Virtual Cable");
-/// False until VB-Audio agrees. Then a microphone that has our name gets its own one back.
-const USE_OUR_NAME: bool = false;
 const AUTO_MIC: &str = "auto-mic";
 const AUTO_SPEAKER: &str = "auto-speaker";
 
@@ -54,6 +53,16 @@ pub fn on_pc(choice: &Choice, mic: Option<String>) -> Ports {
     sort_out(all, choice, mic, device::default_port(false))
 }
 
+/// VB-CABLE's microphone gets its own name back. For uninstalling SoundSetu.
+pub fn give_cable_its_name() -> anyhow::Result<()> {
+    for p in device::ports()?.iter().filter(|p| is_cable_out(p)) {
+        if let Some((name, maker)) = new_name(&p.name, ORIGINAL_NAME) {
+            crate::pc::rename(p.id.trim_start_matches(crate::node::WASAPI), name, maker)?;
+        }
+    }
+    Ok(())
+}
+
 type Name = (&'static str, &'static str);
 
 fn full((name, driver): Name) -> String {
@@ -65,11 +74,9 @@ fn is_cable_out(port: &AudioPort) -> bool {
     port.is_input && (original.iter().any(|n| port.name.contains(n)) || port.name == full(OUR_NAME))
 }
 
-/// The name VB-CABLE's microphone should get, unless it has it or the user gave it another one.
-fn new_name(now: &str, use_ours: bool) -> Option<Name> {
-    let original = (CABLE_OUT, CABLE_MAKER);
-    let known = [original, (OUR_NAME.0, CABLE_MAKER), OUR_NAME];
-    let wanted = if use_ours { OUR_NAME } else { original };
+/// `wanted`, unless VB-CABLE's microphone has that name or the user gave it another one.
+fn new_name(now: &str, wanted: Name) -> Option<Name> {
+    let known = [ORIGINAL_NAME, (OUR_NAME.0, CABLE_MAKER), OUR_NAME];
     (now != full(wanted) && known.iter().any(|n| now == full(*n))).then_some(wanted)
 }
 
@@ -99,7 +106,7 @@ fn sort_out(
     Ports {
         cable_out: cable_out.map(|p| p.id.clone()),
         cable_name: name.unwrap_or(CABLE_OUT).into(),
-        new_cable_name: cable_out.and_then(|p| new_name(&p.name, USE_OUR_NAME)),
+        new_cable_name: cable_out.and_then(|p| new_name(&p.name, OUR_NAME)),
         has_cable: cables
             .iter()
             .any(|p| !p.is_input && p.name.contains(CABLE_IN)),
@@ -261,12 +268,17 @@ mod tests {
 
     #[test]
     fn the_cable_gets_a_new_name_only_if_the_user_gave_it_none() {
-        let original = (CABLE_OUT, CABLE_MAKER);
-        assert_eq!(new_name(&full(original), true), Some(OUR_NAME));
-        assert_eq!(new_name(&full(OUR_NAME), true), None);
-        assert_eq!(new_name(&full(OUR_NAME), false), Some(original));
-        assert_eq!(new_name(&full(original), false), None);
-        assert_eq!(new_name("My mic (VB-Audio Virtual Cable)", true), None);
+        let original = full(ORIGINAL_NAME);
+        assert_eq!(new_name(&original, OUR_NAME), Some(OUR_NAME));
+        assert_eq!(new_name(&full(OUR_NAME), OUR_NAME), None);
+        assert_eq!(
+            new_name(&full(OUR_NAME), ORIGINAL_NAME),
+            Some(ORIGINAL_NAME)
+        );
+        assert_eq!(new_name(&original, ORIGINAL_NAME), None);
+        let by_user = "My mic (VB-Audio Virtual Cable)";
+        assert_eq!(new_name(by_user, OUR_NAME), None);
+        assert_eq!(new_name(by_user, ORIGINAL_NAME), None);
     }
 
     #[test]

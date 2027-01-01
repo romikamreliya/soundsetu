@@ -58,6 +58,17 @@ void forget({required String id}) => RustLib.instance.api.crateApiEngineForget(i
 
 void setTheme({required String theme}) => RustLib.instance.api.crateApiEngineSetTheme(theme: theme);
 
+void lookForUpdates({required bool enabled}) =>
+    RustLib.instance.api.crateApiEngineLookForUpdates(enabled: enabled);
+
+/// The version in this signed list, if it is newer than this app. An error if the list is not ours.
+Update? newerVersion({required List<int> list, required List<int> signature}) =>
+    RustLib.instance.api.crateApiEngineNewerVersion(list: list, signature: signature);
+
+/// An error if the downloaded file is damaged or not ours.
+Future<void> checkDownload({required String file, required String sha256}) =>
+    RustLib.instance.api.crateApiEngineCheckDownload(file: file, sha256: sha256);
+
 class AudioPort {
   final String id;
   final String name;
@@ -152,6 +163,7 @@ class State {
   final WrongMic? wrongMic;
   final String address;
   final String theme;
+  final bool lookForUpdates;
 
   const State({
     required this.link,
@@ -175,6 +187,7 @@ class State {
     this.wrongMic,
     required this.address,
     required this.theme,
+    required this.lookForUpdates,
   });
 
   @override
@@ -199,7 +212,8 @@ class State {
       peerPorts.hashCode ^
       wrongMic.hashCode ^
       address.hashCode ^
-      theme.hashCode;
+      theme.hashCode ^
+      lookForUpdates.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -226,7 +240,28 @@ class State {
           peerPorts == other.peerPorts &&
           wrongMic == other.wrongMic &&
           address == other.address &&
-          theme == other.theme;
+          theme == other.theme &&
+          lookForUpdates == other.lookForUpdates;
+}
+
+class Update {
+  final String version;
+  final String file;
+  final String sha256;
+
+  const Update({required this.version, required this.file, required this.sha256});
+
+  @override
+  int get hashCode => version.hashCode ^ file.hashCode ^ sha256.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Update &&
+          runtimeType == other.runtimeType &&
+          version == other.version &&
+          file == other.file &&
+          sha256 == other.sha256;
 }
 
 class WrongMic {

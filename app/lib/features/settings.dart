@@ -2,21 +2,29 @@ import 'package:flutter/material.dart';
 
 import '../session.dart';
 import '../theme/tokens.dart';
+import '../updates.dart';
 import '../widgets/common.dart';
+import 'update.dart';
 
 final themeMode = ValueNotifier(ThemeMode.system);
 
-class SettingsButton extends StatelessWidget {
-  const SettingsButton({super.key, required this.session});
+/// The settings, and an update if there is one.
+class TopButtons extends StatelessWidget {
+  const TopButtons({super.key, required this.session});
   final Session session;
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: 'Settings',
-    icon: const Icon(SetuIcons.settings),
-    onPressed: () => Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(session: session))),
+  Widget build(BuildContext context) => Row(
+    children: [
+      UpdateButton(session: session),
+      IconButton(
+        tooltip: 'Settings',
+        icon: const Icon(SetuIcons.settings),
+        onPressed: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(session: session))),
+      ),
+    ],
   );
 }
 
@@ -36,6 +44,29 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       ListenableBuilder(listenable: session, builder: (context, _) => _page(context));
+
+  Widget _update(BuildContext context) {
+    final updates = s.updates;
+    if (updates.update case final update?) {
+      return SetuRow(
+        title: 'Update to ${update.version}',
+        detail: 'A new version is ready',
+        trailing: Icon(SetuIcons.next, size: 18, color: context.colors.inkMuted),
+        onTap: () => showUpdate(context, s),
+      );
+    }
+    return SetuRow(
+      title: 'Check now',
+      detail: switch (updates.step) {
+        UpdateStep.looking => 'Checking…',
+        UpdateStep.newest => 'You have the newest version',
+        UpdateStep.unknown =>
+          'Could not reach GitHub. Is this device online, or does a firewall block SoundSetu?',
+        _ => null,
+      },
+      onTap: updates.look,
+    );
+  }
 
   Widget _page(BuildContext context) {
     final onPc = s.thisIs == DeviceKind.pc;
@@ -128,6 +159,21 @@ class SettingsScreen extends StatelessWidget {
               ],
             ),
           ],
+          const SectionTitle('Updates'),
+          Panel(
+            children: [
+              SwitchListTile(
+                title: Text('Look for updates', style: context.text.titleMedium),
+                subtitle: Text(
+                  'Asks GitHub once a day. You decide when to install.',
+                  style: context.text.bodyMedium,
+                ),
+                value: s.looksForUpdates,
+                onChanged: s.setLooksForUpdates,
+              ),
+              ListenableBuilder(listenable: s.updates, builder: (context, _) => _update(context)),
+            ],
+          ),
           const SizedBox(height: Gap.l),
           Panel(
             children: [

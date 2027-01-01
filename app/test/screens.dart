@@ -6,8 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soundsetu/features/connect.dart';
 import 'package:soundsetu/features/home.dart';
 import 'package:soundsetu/features/settings.dart';
+import 'package:soundsetu/features/update.dart';
 import 'package:soundsetu/session.dart';
 import 'package:soundsetu/theme/theme.dart';
+import 'package:soundsetu/updates.dart';
 
 const phoneSize = Size(390, 844);
 const desktopSize = Size(1080, 720);
@@ -18,12 +20,23 @@ Widget _home(void Function(Session s) change, {DeviceKind thisIs = DeviceKind.pc
   return HomeScreen(session: s);
 }
 
-final _s = Session.sample(appVersion: '0.1.0')
+final _s = Session.sample(appVersion: '0.1.1')
   ..nearby = const [Device('Redmi Note 14', DeviceKind.phone, [])];
 
 Session _pairing(DeviceKind thisIs) => Session.sample(thisIs: thisIs)
   ..link = LinkState.pairing
   ..code = '482915';
+
+void findUpdate(Session s, [UpdateStep step = UpdateStep.ready]) => s.updates
+  ..update = const Update(version: '0.1.2', file: '', sha256: '')
+  ..step = step
+  ..progress = .4;
+
+Widget _update(UpdateStep step, {DeviceKind thisIs = DeviceKind.pc}) {
+  final s = Session.sample(thisIs: thisIs);
+  findUpdate(s, step);
+  return Scaffold(body: UpdateDialog(session: s));
+}
 
 /// Every screen and state, by name. Tests and screenshots both use this list.
 final screens = <String, Widget Function()>{
@@ -66,7 +79,7 @@ final screens = <String, Widget Function()>{
   'browser-mic': () => const Scaffold(
     body: BrowserMicDialog(
       wrong: (app: 'Chrome', settings: 'chrome://settings/content/microphone'),
-      micName: 'CABLE Output',
+      micName: 'SoundSetu',
     ),
   ),
   'mic-driver': () => const Scaffold(body: MicDriverDialog()),
@@ -77,6 +90,11 @@ final screens = <String, Widget Function()>{
       mic: true,
     ),
   ),
+  'home-update': () => _home(findUpdate),
+  'update': () => _update(UpdateStep.ready),
+  'update-phone': () => _update(UpdateStep.ready, thisIs: DeviceKind.phone),
+  'update-loading': () => _update(UpdateStep.loading),
+  'update-failed': () => _update(UpdateStep.failed),
   'settings': () => SettingsScreen(session: _s),
   'settings-phone': () => SettingsScreen(session: Session.sample(thisIs: DeviceKind.phone)),
 };

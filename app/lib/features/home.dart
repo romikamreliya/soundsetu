@@ -53,7 +53,7 @@ class HomeScreen extends StatelessWidget {
         appBar: AppBar(
           title: const Text('SoundSetu'),
           actions: [
-            SettingsButton(session: session),
+            TopButtons(session: session),
             const SizedBox(width: Gap.s),
           ],
         ),
@@ -370,7 +370,7 @@ class MicDriverDialog extends StatelessWidget {
           const SizedBox(height: 12),
           const Text(
             'Download it, install it and restart the PC. After you connect, your phone is the '
-            'microphone “CABLE Output” in Zoom, Meet or Discord.',
+            'microphone “SoundSetu” in Zoom, Meet or Discord.',
           ),
           const SizedBox(height: 12),
           Text(

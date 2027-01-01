@@ -32,6 +32,8 @@ and hear the PC on the phone.
 - **Mute from any app** on the PC with `Ctrl` + `Alt` + `M`.
 - **Four sound qualities,** from clear speech to lossless, with optional noise and echo reduction.
 - **Private.** Sound goes encrypted from device to device. There is no account and no server.
+- **Updates inside the app,** when you want them. Once a day it asks GitHub for a new version. You can turn
+  that off.
 
 ## What you need
 
@@ -41,7 +43,8 @@ and hear the PC on the phone.
 - [VB-CABLE](https://www.vb-cable.com) on the PC, if the phone should be the microphone. "Speaker only"
   works without it.
 
-VB-CABLE is a virtual microphone by VB-Audio and is not part of SoundSetu. It is donationware, all
+VB-CABLE is a virtual microphone by VB-Audio and is not part of SoundSetu, which only gives it the name
+"SoundSetu (Virtual Cable)" in Windows. It is donationware, all
 participations are welcome. Using it at work needs a
 [license from VB-Audio](https://vb-audio.com/Services/licensing.htm).
 
@@ -56,9 +59,9 @@ For the phone as a microphone, install VB-CABLE first and restart the PC.
 ## If something does not work
 
 **A website does not hear the phone.** Chrome remembers its own microphone. Open
-`chrome://settings/content/microphone`, choose "CABLE Output" in the list at the top and reload the website.
+`chrome://settings/content/microphone`, choose "SoundSetu (Virtual Cable)" in the list at the top and reload the website.
 
-**Another app does not hear the phone.** Choose "CABLE Output (VB-Audio Virtual Cable)" as the microphone
+**Another app does not hear the phone.** Choose "SoundSetu (Virtual Cable)" as the microphone
 in the settings of that app.
 
 **The PC does not find the phone.** Open SoundSetu on both and check that they use the same Wi-Fi. Guest
