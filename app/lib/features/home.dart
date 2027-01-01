@@ -40,6 +40,10 @@ class HomeScreen extends StatelessWidget {
           ],
           const SizedBox(height: Gap.m),
           _Actions(session: session),
+          if (session.speaker.onPhone && session.phoneSpeakers.length > 1) ...[
+            const SizedBox(height: Gap.m),
+            SpeakerSwitch(session: session),
+          ],
         ],
       );
       final choices = Column(
@@ -137,6 +141,68 @@ class _Actions extends StatelessWidget {
   }
 }
 
+/// Loud, or quiet at the ear like a phone call, or the headset. The other choices are in the list
+/// below.
+class SpeakerSwitch extends StatelessWidget {
+  const SpeakerSwitch({super.key, required this.session});
+  final Session session;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final now = session.phoneSpeaker;
+    Widget choice(AudioPort p) {
+      final on = p.id == now?.id;
+      final (icon, name) = switch (p) {
+        _ when p.loudspeaker => (SetuIcons.speaker, 'Loudspeaker'),
+        _ when p.earpiece => (SetuIcons.ear, 'Earpiece'),
+        _ => (p.bluetooth ? SetuIcons.bluetooth : SetuIcons.headset, p.name),
+      };
+      return Semantics(
+        inMutuallyExclusiveGroup: true,
+        checked: on,
+        child: Material(
+          color: on ? c.selected : Colors.transparent,
+          child: InkWell(
+            onTap: () => session.usePhoneSpeaker(p),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Gap.s, vertical: 12),
+              child: Column(
+                children: [
+                  Icon(icon, size: 24, color: on ? c.primary : c.inkMuted),
+                  const SizedBox(height: Gap.xs),
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.labelLarge!.copyWith(color: on ? c.ink : c.inkMuted),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Panel(
+      children: [
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, p) in session.phoneSpeakers.indexed) ...[
+                if (i > 0) VerticalDivider(width: 1, thickness: 1, color: c.line),
+                Expanded(child: choice(p)),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// PC apps hear the phone's mic through VB-CABLE, so offer to install it the first time.
 Future<bool> _phoneMicReady(BuildContext context, Session session) async {
   if (session.micDriverReady) return true;
@@ -222,7 +288,8 @@ class _Ports extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(Gap.xs, 12, Gap.xs, 0),
             child: Text(
-              'PC apps hear the phone now. If one does not, choose “${session.micName}” as its microphone.',
+              'PC apps hear the phone now. If one does not, choose “${session.micName}” as its '
+              'microphone. Chrome shows a new name after a restart of Chrome.',
               style: context.text.bodyMedium,
             ),
           ),
@@ -264,9 +331,15 @@ class PortSheet extends StatelessWidget {
                     ),
                   for (final port in device.portsFor(mic: mic))
                     SetuRow(
-                      icon: port.bluetooth ? SetuIcons.bluetooth : icon,
+                      icon: port.bluetooth
+                          ? SetuIcons.bluetooth
+                          : port.earpiece
+                          ? SetuIcons.ear
+                          : icon,
                       title: port.name,
                       detail: switch ((port.automatic, port.bluetooth, mic)) {
+                        _ when port.loudspeaker => 'For music, videos and talking hands-free',
+                        _ when port.earpiece => 'Quiet, at your ear like in a phone call',
                         (true, _, _) => 'Your headset if there is one, or the phone',
                         (_, true, true) => 'Sounds like a phone call',
                         (_, true, false) => 'Sound arrives a little later',
@@ -330,7 +403,11 @@ class _BrowserMicDialogState extends State<BrowserMicDialog> {
           children: [
             Text('${wrong.app} keeps its own choice. You only do this once.'),
             step(1, 'Copy this address and open it in ${wrong.app}:\n${wrong.settings}'),
-            step(2, 'Choose “${widget.micName}” in the list at the top.'),
+            step(
+              2,
+              'Choose “${widget.micName}” in the list at the top. '
+              'If it is missing, restart ${wrong.app} once.',
+            ),
             step(3, 'Reload the page that uses the microphone.'),
           ],
         ),

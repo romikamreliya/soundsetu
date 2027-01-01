@@ -65,6 +65,42 @@ void main() {
     expect(s.mic.port.bluetooth, isTrue);
   });
 
+  testWidgets('the sound moves between loudspeaker and earpiece with one tap', (tester) async {
+    final s = Session.sample()
+      ..phone = const Device('Phone', DeviceKind.phone, [
+        AudioPort('Automatic', id: 'auto-speaker'),
+        AudioPort('Earpiece', id: 'out:ear'),
+        AudioPort('Loudspeaker', id: 'out:phone'),
+      ]);
+    s.setPort(Endpoint(s.phone, s.phone.ports.first));
+    await showScreen(tester, HomeScreen(session: s), phoneSize);
+    expect(s.phoneSpeaker!.loudspeaker, isTrue);
+    // the phone listed the earpiece first
+    expect(s.phoneSpeakers.first.loudspeaker, isTrue);
+    await tester.tap(find.text('Earpiece'));
+    await tester.pump();
+    expect((s.speaker.port.id, s.phoneSpeaker!.earpiece), ('out:ear', true));
+    await tester.tap(find.text('Loudspeaker'));
+    await tester.pump();
+    // a headset that comes later still takes over
+    expect(s.speaker.port.automatic, isTrue);
+    s.setMode(AudioMode.micOnly);
+    await tester.pump();
+    expect(find.text('Earpiece'), findsNothing);
+  });
+
+  test('a headset plays while the speaker is automatic', () {
+    final s = Session.sample();
+    s.phone = Device('Phone', DeviceKind.phone, [
+      ...s.phone.ports,
+      const AudioPort('Buds', id: 'out:b', bluetooth: true),
+    ]);
+    s.setPort(Endpoint(s.phone, s.phone.portsFor(mic: false).first));
+    expect(s.phoneSpeaker!.name, 'Buds');
+    s.usePhoneSpeaker(s.phoneSpeakers.first);
+    expect(s.speaker.port.id, 'out:phone');
+  });
+
   testWidgets('tapping a mode moves the speaker to the PC', (tester) async {
     final s = Session.sample();
     await showScreen(tester, HomeScreen(session: s), phoneSize);

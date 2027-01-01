@@ -496,6 +496,7 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 - [ ] Protocol badlay to banne device ne "update karo" spasht kahe
 - [x] Uninstall test: audio setting ane app files saaf thay
 - [x] Virtual mic nu naam "SoundSetu (Virtual Cable)", 0.1.1 thi: VB-Audio ne vandho nathi (user e call par puchhyu, 01-01-2027). Email ma pan ha lakhavi levi saru
+- [x] Phone nu speaker ek tap ma, 0.1.2 thi: Loudspeaker, Earpiece (call valu) ke headset. Earpiece vakhte kaan pase screen bandh. Pixel 5a par 01-01-2027 test
 - [x] Uninstall vakhte virtual mic nu naam "SoundSetu" mathi pachhu "CABLE Output" thay
 
 **Distribution kharch ane limits:**

@@ -38,7 +38,8 @@ fn read_ports(text: &str) -> Vec<(AudioPort, i32)> {
 }
 
 /// 0 not connected, 1 connecting, 2 connected, 3 lost. Plus 8 when the mic is muted, plus 16 when
-/// the phone's mic is in use, plus 32 when that is the mic of a Bluetooth headset.
+/// the phone's mic is in use, plus 32 when that is the mic of a Bluetooth headset, plus 64 when the
+/// phone plays on its earpiece.
 fn status() -> i32 {
     let Some(node) = node() else { return 0 };
     let state = node.state.borrow();
@@ -50,9 +51,12 @@ fn status() -> i32 {
     };
     let chosen = state.ports.iter().find(|p| p.is_input && p.chosen);
     let bluetooth = state.mic_on_phone && chosen.is_some_and(|p| p.bluetooth);
+    let speaker = state.ports.iter().find(|p| !p.is_input && p.chosen);
+    let ear = state.speaker_on_phone && speaker.is_some_and(|p| p.id == "out:ear");
     link + if state.muted { 8 } else { 0 }
         + if state.mic_on_phone { 16 } else { 0 }
         + if bluetooth { 32 } else { 0 }
+        + if ear { 64 } else { 0 }
 }
 
 /// 1 mute or unmute, 2 disconnect.

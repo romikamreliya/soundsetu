@@ -56,6 +56,17 @@ final screens = <String, Widget Function()>{
   'home-problem': () => _home((s) => s.problem = Problem.virtualMic),
   'home-wrong-mic': () =>
       _home((s) => s.wrongMic = (app: 'Chrome', settings: 'chrome://settings/content/microphone')),
+  'home-earpiece': () =>
+      _home((s) => s.usePhoneSpeaker(s.phoneSpeakers.last), thisIs: DeviceKind.phone),
+  'home-headset': () => _home((s) {
+    s.phone = Device('Galaxy E15', DeviceKind.phone, [
+      ...s.phone.ports,
+      const AudioPort('Galaxy Buds2 Pro', id: 'out:bluetooth:buds', bluetooth: true),
+    ]);
+    s.setPort(Endpoint(s.phone, s.phone.portsFor(mic: true).first));
+    s.usePhoneSpeaker(s.phoneSpeakers.last);
+  }),
+  'choose-speaker': () => Scaffold(body: PortSheet(session: _s, mic: false)),
   'home-muted': () => _home((s) => s.muted = true),
   'home-reconnecting': () => _home((s) => s.link = LinkState.reconnecting),
   'lost-not-found': () => _home(

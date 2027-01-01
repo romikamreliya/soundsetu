@@ -17,6 +17,8 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK
+import android.os.PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY
 import android.os.SystemClock
 import android.util.Log
 
@@ -29,6 +31,7 @@ class SoundService : Service() {
     private val clock = Handler(Looper.getMainLooper())
     private var wifi: WifiManager.WifiLock? = null
     private var awake: PowerManager.WakeLock? = null
+    private var ear: PowerManager.WakeLock? = null
     private var shown = -1
     private var lostSince = 0L
 
@@ -41,6 +44,7 @@ class SoundService : Service() {
                 lostSince != 0L && SystemClock.elapsedRealtime() - lostSince > KEEP_SEARCHING_MS
             if (now % 8 == IDLE || waitedLong) return stopSelf()
             AudioPorts.useHeadsetMic(now % 8 == CONNECTED && now and 32 != 0)
+            darkAtTheEar(now % 8 == CONNECTED && now and 64 != 0)
             if (now != shown) {
                 shown = now
                 getSystemService(NotificationManager::class.java).notify(ID, notification(now))
@@ -97,9 +101,20 @@ class SoundService : Service() {
     override fun onDestroy() {
         clock.removeCallbacks(look)
         AudioPorts.useHeadsetMic(false)
+        darkAtTheEar(false)
         wifi?.release()
         awake?.release()
         super.onDestroy()
+    }
+
+    /** As in a phone call: the screen is off while the phone is at the ear, so no cheek taps it. */
+    private fun darkAtTheEar(on: Boolean) {
+        val lock = ear ?: getSystemService(PowerManager::class.java)
+            .takeIf { it.isWakeLockLevelSupported(PROXIMITY_SCREEN_OFF_WAKE_LOCK) }
+            ?.newWakeLock(PROXIMITY_SCREEN_OFF_WAKE_LOCK, "SoundSetu:ear")
+            ?.also { ear = it } ?: return
+        if (on && !lock.isHeld) @Suppress("WakelockTimeout") lock.acquire()
+        else if (!on && lock.isHeld) lock.release(RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY)
     }
 
     private fun notification(status: Int): Notification {

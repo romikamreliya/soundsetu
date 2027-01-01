@@ -37,6 +37,10 @@ class AudioPort {
 
   /// The phone decides. See `core/engine/src/ports.rs`.
   bool get automatic => id.startsWith('auto-');
+
+  // the names come from `AudioPorts.kt`
+  bool get loudspeaker => id == 'out:phone';
+  bool get earpiece => id == 'out:ear';
 }
 
 @immutable
@@ -79,8 +83,8 @@ class Session extends ChangeNotifier {
         AudioPort('Phone microphone', isMic: true),
         AudioPort('Bluetooth headset', isMic: true, bluetooth: true),
         AudioPort('Automatic', id: 'auto-speaker'),
-        AudioPort('Phone speaker'),
-        AudioPort('Bluetooth headset', bluetooth: true),
+        AudioPort('Loudspeaker', id: 'out:phone'),
+        AudioPort('Earpiece', id: 'out:ear'),
       ]) {
     updates = Updates(dir: '');
     trusted = [other];
@@ -200,6 +204,34 @@ class Session extends ChangeNotifier {
 
   void setPort(Endpoint endpoint) =>
       update(() => endpoint.port.isMic ? _mic = endpoint : _speaker = endpoint);
+
+  /// The phone's own speakers and the headsets at it, for a quick change.
+  List<AudioPort> get phoneSpeakers {
+    final all = phone.portsFor(mic: false).where((p) => !p.automatic && p.id.isNotEmpty);
+    // phones list them in any order
+    return [
+      ...all.where((p) => p.loudspeaker),
+      ...all.where((p) => p.earpiece),
+      ...all.where((p) => !p.loudspeaker && !p.earpiece),
+    ];
+  }
+
+  /// The one of [phoneSpeakers] that plays. "Automatic" takes a headset if there is one.
+  AudioPort? get phoneSpeaker {
+    final all = phoneSpeakers;
+    if (!_speaker.port.automatic) return all.where((p) => p.id == _speaker.port.id).firstOrNull;
+    return all.where((p) => !p.loudspeaker && !p.earpiece).firstOrNull ??
+        all.where((p) => p.loudspeaker).firstOrNull;
+  }
+
+  void usePhoneSpeaker(AudioPort port) {
+    final ports = phone.portsFor(mic: false);
+    final headset = phoneSpeakers.any((p) => !p.loudspeaker && !p.earpiece);
+    final automatic = ports.where((p) => p.automatic).firstOrNull;
+    // so that a headset still takes over when it is plugged in later
+    final next = port.loudspeaker && !headset ? automatic ?? port : port;
+    setPort(Endpoint(phone, next));
+  }
 
   void setMuted(bool on) => update(() => muted = on);
   void setQuality(Quality q) => update(() => quality = q);

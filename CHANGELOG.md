@@ -1,5 +1,19 @@
 # Changes
 
+## 0.1.2
+
+- **Loudspeaker or earpiece with one tap.** Hear the PC loud, or quietly at your ear like in a phone call.
+  The choice is on the main screen of the phone and of the PC. A headset appears there too
+- With the earpiece, the phone's screen turns off at the ear, so your cheek taps nothing
+- The PC app says when Chrome needs a restart to show the microphone's new name
+
+**From 0.1.1:** press "Update" in the app, on the PC and on the phone.
+
+**New here?** Install the Setup file on the PC and the APK on the phone. Windows and Android warn about apps
+from outside the stores. On Windows, click "More info" and "Run anyway". Android may offer to scan the app.
+To use the phone as a microphone, the PC also needs [VB-CABLE](https://www.vb-cable.com), donationware by
+VB-Audio.
+
 ## 0.1.1
 
 - **Updates inside the app.** When there is a new version, an "Update" button appears next to the settings.

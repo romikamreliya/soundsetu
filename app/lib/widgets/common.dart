@@ -11,6 +11,7 @@ abstract final class SetuIcons {
   static const mic = IconData(0xe326, fontFamily: 'Phosphor');
   static const micOff = IconData(0xe328, fontFamily: 'Phosphor');
   static const speaker = IconData(0xe44a, fontFamily: 'Phosphor');
+  static const ear = IconData(0xe70c, fontFamily: 'Phosphor');
   static const headset = IconData(0xe584, fontFamily: 'Phosphor');
   static const bluetooth = IconData(0xe0da, fontFamily: 'Phosphor');
   static const wifi = IconData(0xe4ea, fontFamily: 'Phosphor');

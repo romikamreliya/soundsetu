@@ -28,6 +28,7 @@ and hear the PC on the phone.
 
 - **Connect once.** Type a 6-digit code the first time. After that, the devices know each other.
 - **Runs in the background.** Lock the phone or close the window, and the sound goes on.
+- **Loudspeaker or earpiece.** Hear the PC loud, or quietly at your ear like in a phone call.
 - **Choose the exact device.** Pick any microphone or speaker of the PC or the phone.
 - **Mute from any app** on the PC with `Ctrl` + `Alt` + `M`.
 - **Four sound qualities,** from clear speech to lossless, with optional noise and echo reduction.
@@ -59,7 +60,8 @@ For the phone as a microphone, install VB-CABLE first and restart the PC.
 ## If something does not work
 
 **A website does not hear the phone.** Chrome remembers its own microphone. Open
-`chrome://settings/content/microphone`, choose "SoundSetu (Virtual Cable)" in the list at the top and reload the website.
+`chrome://settings/content/microphone`, choose "SoundSetu (Virtual Cable)" in the list at the top and reload the website. If the name is missing, open
+`chrome://restart` once.
 
 **Another app does not hear the phone.** Choose "SoundSetu (Virtual Cable)" as the microphone
 in the settings of that app.

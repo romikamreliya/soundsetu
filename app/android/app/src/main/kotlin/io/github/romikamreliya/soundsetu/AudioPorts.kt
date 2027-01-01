@@ -49,8 +49,8 @@ object AudioPorts {
                 val place = if (Build.VERSION.SDK_INT >= 28) d.address else ""
                 if (place == "back") "back" to "Back microphone" else "phone" to "Phone microphone"
             }
-            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "phone" to "Phone speaker"
-            AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "ear" to "Phone earpiece"
+            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "phone" to "Loudspeaker"
+            AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "ear" to "Earpiece"
             AudioDeviceInfo.TYPE_WIRED_HEADSET,
             AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
             -> "wired" to "Wired headset"

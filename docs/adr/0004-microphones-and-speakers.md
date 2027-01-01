@@ -16,6 +16,10 @@ would hear it, and as a microphone it would hear itself.
 headset is unplugged, the phone goes back to Automatic, and takes the headset again when it returns.
 Android gives ports a new number every time, so they are remembered by kind and name.
 
+**Loudspeaker and earpiece are on the main screen** (since 0.1.2), not only in the list: users did not find
+them there. "Loudspeaker" means "Automatic" while no headset is there, so that one still takes over when it is plugged
+in. With the earpiece, the phone uses Android's proximity lock, as a phone call does.
+
 **"CABLE Output" becomes the microphone of Windows while the phone is the microphone.** Most apps then
 need no setting. What was there before is written down first and comes back after disconnecting,
 quitting, or the next start after a crash, unless the user chose something else in the meantime.

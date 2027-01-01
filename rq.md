@@ -38,3 +38,6 @@ git no repo me public rakho 6e to avu kari deje ne koy user direct main ma commi
 
 anu ek webpage page pan banav je and tene git maj host kari ne user aa page par thi pan use kari shake avu kari shaki ye ? 
 jo kari shakta hoy to aa project nu propar web page banav jene and user tya thij download kari shake avu kari deje.
+
+
+apde avu kari shakiye device ma jetla pan mic and speaker hoy teni list avi jay and tema thi user select kare. jem mobile hoy to ek mic ave and blutoth conected hoy to anu mic hoy and vayar vala earphone hoy and tenu pan mic ave to aa badhi list ave and user select kar je use karvu hoy, aa rite. same avu speacker ma pan.
