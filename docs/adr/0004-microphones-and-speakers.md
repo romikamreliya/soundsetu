@@ -54,3 +54,20 @@ apps. While the phone is the microphone, the PC looks every 3 seconds which apps
 another one (`pc::wrong_mic`, audio sessions of Windows) and names the app on the home screen.
 Chrome refuses to open `chrome://settings/...` from outside, so the app shows the steps and copies
 the address. Checked with Chrome 159; the address for Edge is not checked.
+
+## The virtual microphone is called "SoundSetu"
+
+Users looked for the app's name in the microphone lists of other apps. The first time the phone
+becomes the microphone, SoundSetu renames "CABLE Output" like the sound settings of Windows do
+(`pc::rename`, no administrator needed). Apps then show "SoundSetu (VB-Audio Virtual Cable)"; the part
+in brackets belongs to the driver and stays. A name the user gave is left alone.
+
+- It stays for good. Chrome remembers microphones by name, so changing it back and forth would make
+  Chrome forget the choice each time. After the one change the user has to choose it once more.
+- The value must be `VT_LPWSTR`. With `VT_BSTR`, what `PROPVARIANT::from` makes, Windows accepts it and
+  the device disappears from every list until the name is written again.
+- VB-Audio's terms (read 2027-01-01: licensing page, manual, shop terms) say nothing about the name of
+  the device. They do forbid to "modify, adapt or arrange" the software "in any manner". We change a
+  setting of Windows and no file of VB-CABLE, which we read as allowed, but only VB-Audio can say so:
+  ask before the first public release. They also ask that users can tell VB-CABLE is from VB-Audio. So the part in brackets stays,
+  and the app and the web page name VB-CABLE, its origin and that it is donationware.

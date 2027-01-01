@@ -34,7 +34,7 @@ use crate::{
     finder::{self, Beacon, Finder},
     pairing::{self, Agreement, Try},
     pc::{self, WrongMic},
-    ports::{self, Ports, CABLE_IN},
+    ports::{self, Ports, CABLE_IN, CABLE_OUT, OUR_NAME},
     receive_audio, send_audio,
     store::{Store, Trusted},
 };
@@ -133,6 +133,8 @@ pub struct State {
     pub health: Health,
     pub problem: Option<Problem>,
     pub virtual_mic_ready: bool,
+    /// PC: what other apps call the microphone that carries the phone's sound.
+    pub virtual_mic_name: String,
     /// SoundSetu keeps this PC's own speaker muted.
     pub speaker_silent: bool,
     /// Microphones and speakers of this device, and of the connected one.
@@ -580,6 +582,17 @@ impl Actor {
         };
         self.mic_taken = true;
         let cable = cable.trim_start_matches(WASAPI).to_string();
+        // for good: browsers remember microphones by name. Another name is the user's choice.
+        if self.ports.cable_name == CABLE_OUT {
+            let id = cable.clone();
+            match blocking(move || pc::rename(&id, OUR_NAME))
+                .await
+                .and_then(|r| r)
+            {
+                Ok(()) => self.ports.cable_name = OUR_NAME.into(),
+                Err(e) => log::warn!("cannot name the microphone: {e:#}"),
+            }
+        }
         let before = match blocking(pc::default_mics).await.and_then(|r| r) {
             Ok(before) => before,
             Err(e) => return log::warn!("cannot read the microphone of Windows: {e:#}"),
@@ -737,6 +750,7 @@ impl Actor {
             health: health.unwrap_or_default(),
             problem: self.problem.filter(|_| self.link == LinkState::Connected),
             virtual_mic_ready: self.virtual_mic(),
+            virtual_mic_name: self.ports.cable_name.clone(),
             speaker_silent: saved.silenced.is_some(),
             ports: self.ports.list.clone(),
             peer_ports: self.peer_ports.clone(),

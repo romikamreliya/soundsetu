@@ -693,6 +693,7 @@ const _: fn() = || {
         let _: crate::api::engine::Health = State.health;
         let _: Option<crate::api::engine::Problem> = State.problem;
         let _: bool = State.virtual_mic_ready;
+        let _: String = State.virtual_mic_name;
         let _: bool = State.speaker_silent;
         let _: Vec<crate::api::engine::AudioPort> = State.ports;
         let _: Vec<crate::api::engine::AudioPort> = State.peer_ports;
@@ -979,6 +980,7 @@ impl SseDecode for crate::api::engine::State {
         let mut var_health = <crate::api::engine::Health>::sse_decode(deserializer);
         let mut var_problem = <Option<crate::api::engine::Problem>>::sse_decode(deserializer);
         let mut var_virtualMicReady = <bool>::sse_decode(deserializer);
+        let mut var_virtualMicName = <String>::sse_decode(deserializer);
         let mut var_speakerSilent = <bool>::sse_decode(deserializer);
         let mut var_ports = <Vec<crate::api::engine::AudioPort>>::sse_decode(deserializer);
         let mut var_peerPorts = <Vec<crate::api::engine::AudioPort>>::sse_decode(deserializer);
@@ -1000,6 +1002,7 @@ impl SseDecode for crate::api::engine::State {
             health: var_health,
             problem: var_problem,
             virtual_mic_ready: var_virtualMicReady,
+            virtual_mic_name: var_virtualMicName,
             speaker_silent: var_speakerSilent,
             ports: var_ports,
             peer_ports: var_peerPorts,
@@ -1261,6 +1264,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::engine::State> {
             self.0.health.into_into_dart().into_dart(),
             self.0.problem.into_into_dart().into_dart(),
             self.0.virtual_mic_ready.into_into_dart().into_dart(),
+            self.0.virtual_mic_name.into_into_dart().into_dart(),
             self.0.speaker_silent.into_into_dart().into_dart(),
             self.0.ports.into_into_dart().into_dart(),
             self.0.peer_ports.into_into_dart().into_dart(),
@@ -1565,6 +1569,7 @@ impl SseEncode for crate::api::engine::State {
         <crate::api::engine::Health>::sse_encode(self.health, serializer);
         <Option<crate::api::engine::Problem>>::sse_encode(self.problem, serializer);
         <bool>::sse_encode(self.virtual_mic_ready, serializer);
+        <String>::sse_encode(self.virtual_mic_name, serializer);
         <bool>::sse_encode(self.speaker_silent, serializer);
         <Vec<crate::api::engine::AudioPort>>::sse_encode(self.ports, serializer);
         <Vec<crate::api::engine::AudioPort>>::sse_encode(self.peer_ports, serializer);

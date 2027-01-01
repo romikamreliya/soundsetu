@@ -139,6 +139,9 @@ class Session extends ChangeNotifier {
   /// VB-CABLE is installed, so PC apps can use the phone's microphone.
   bool micDriverReady = true;
 
+  /// What other PC apps call that microphone.
+  String micName = 'SoundSetu';
+
   Stage get stage => switch (link) {
     LinkState.idle => Stage.devices,
     LinkState.pairing => Stage.pairing,
@@ -308,6 +311,7 @@ class LiveSession extends Session {
     address = s.address;
     // the phone cannot know, and the PC says so itself
     micDriverReady = thisIs == DeviceKind.phone || s.virtualMicReady;
+    micName = s.virtualMicName;
     theme = s.theme;
     if (thisIs == DeviceKind.phone && link != LinkState.idle) platform.keepRunning();
     notifyListeners();

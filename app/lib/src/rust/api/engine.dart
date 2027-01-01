@@ -145,6 +145,7 @@ class State {
   final Health health;
   final Problem? problem;
   final bool virtualMicReady;
+  final String virtualMicName;
   final bool speakerSilent;
   final List<AudioPort> ports;
   final List<AudioPort> peerPorts;
@@ -167,6 +168,7 @@ class State {
     required this.health,
     this.problem,
     required this.virtualMicReady,
+    required this.virtualMicName,
     required this.speakerSilent,
     required this.ports,
     required this.peerPorts,
@@ -191,6 +193,7 @@ class State {
       health.hashCode ^
       problem.hashCode ^
       virtualMicReady.hashCode ^
+      virtualMicName.hashCode ^
       speakerSilent.hashCode ^
       ports.hashCode ^
       peerPorts.hashCode ^
@@ -217,6 +220,7 @@ class State {
           health == other.health &&
           problem == other.problem &&
           virtualMicReady == other.virtualMicReady &&
+          virtualMicName == other.virtualMicName &&
           speakerSilent == other.speakerSilent &&
           ports == other.ports &&
           peerPorts == other.peerPorts &&

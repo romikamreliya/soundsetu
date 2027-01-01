@@ -692,7 +692,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   State dco_decode_state(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 20) throw Exception('unexpected arr length: expect 20 but see ${arr.length}');
+    if (arr.length != 21) throw Exception('unexpected arr length: expect 21 but see ${arr.length}');
     return State(
       link: dco_decode_link_state(arr[0]),
       lost: dco_decode_lost_reason(arr[1]),
@@ -708,12 +708,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       health: dco_decode_health(arr[11]),
       problem: dco_decode_opt_box_autoadd_problem(arr[12]),
       virtualMicReady: dco_decode_bool(arr[13]),
-      speakerSilent: dco_decode_bool(arr[14]),
-      ports: dco_decode_list_audio_port(arr[15]),
-      peerPorts: dco_decode_list_audio_port(arr[16]),
-      wrongMic: dco_decode_opt_box_autoadd_wrong_mic(arr[17]),
-      address: dco_decode_String(arr[18]),
-      theme: dco_decode_String(arr[19]),
+      virtualMicName: dco_decode_String(arr[14]),
+      speakerSilent: dco_decode_bool(arr[15]),
+      ports: dco_decode_list_audio_port(arr[16]),
+      peerPorts: dco_decode_list_audio_port(arr[17]),
+      wrongMic: dco_decode_opt_box_autoadd_wrong_mic(arr[18]),
+      address: dco_decode_String(arr[19]),
+      theme: dco_decode_String(arr[20]),
     );
   }
 
@@ -973,6 +974,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_health = sse_decode_health(deserializer);
     var var_problem = sse_decode_opt_box_autoadd_problem(deserializer);
     var var_virtualMicReady = sse_decode_bool(deserializer);
+    var var_virtualMicName = sse_decode_String(deserializer);
     var var_speakerSilent = sse_decode_bool(deserializer);
     var var_ports = sse_decode_list_audio_port(deserializer);
     var var_peerPorts = sse_decode_list_audio_port(deserializer);
@@ -994,6 +996,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       health: var_health,
       problem: var_problem,
       virtualMicReady: var_virtualMicReady,
+      virtualMicName: var_virtualMicName,
       speakerSilent: var_speakerSilent,
       ports: var_ports,
       peerPorts: var_peerPorts,
@@ -1239,6 +1242,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_health(self.health, serializer);
     sse_encode_opt_box_autoadd_problem(self.problem, serializer);
     sse_encode_bool(self.virtualMicReady, serializer);
+    sse_encode_String(self.virtualMicName, serializer);
     sse_encode_bool(self.speakerSilent, serializer);
     sse_encode_list_audio_port(self.ports, serializer);
     sse_encode_list_audio_port(self.peerPorts, serializer);

@@ -30,11 +30,11 @@ class HomeScreen extends StatelessWidget {
             Notice(
               text:
                   '${wrong.app} uses another microphone, so it does not hear the phone. '
-                  'Choose “CABLE Output” in its settings.',
+                  'Choose “${session.micName}” in its settings.',
               action: wrong.settings.isEmpty ? null : 'Show me how',
               onAction: () => showDialog<void>(
                 context: context,
-                builder: (_) => BrowserMicDialog(wrong: wrong),
+                builder: (_) => BrowserMicDialog(wrong: wrong, micName: session.micName),
               ),
             ),
           ],
@@ -222,7 +222,7 @@ class _Ports extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(Gap.xs, 12, Gap.xs, 0),
             child: Text(
-              'PC apps hear the phone now. If one does not, choose “CABLE Output” as its microphone.',
+              'PC apps hear the phone now. If one does not, choose “${session.micName}” as its microphone.',
               style: context.text.bodyMedium,
             ),
           ),
@@ -295,8 +295,9 @@ class PortSheet extends StatelessWidget {
 
 /// Browsers remember a microphone of their own, and no other app may open their settings.
 class BrowserMicDialog extends StatefulWidget {
-  const BrowserMicDialog({super.key, required this.wrong});
+  const BrowserMicDialog({super.key, required this.wrong, required this.micName});
   final WrongMic wrong;
+  final String micName;
 
   @override
   State<BrowserMicDialog> createState() => _BrowserMicDialogState();
@@ -329,7 +330,7 @@ class _BrowserMicDialogState extends State<BrowserMicDialog> {
           children: [
             Text('${wrong.app} keeps its own choice. You only do this once.'),
             step(1, 'Copy this address and open it in ${wrong.app}:\n${wrong.settings}'),
-            step(2, 'Choose “CABLE Output” in the list at the top.'),
+            step(2, 'Choose “${widget.micName}” in the list at the top.'),
             step(3, 'Reload the page that uses the microphone.'),
           ],
         ),
@@ -368,8 +369,8 @@ class MicDriverDialog extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           const Text(
-            'Download it, install it and restart the PC. Then choose “CABLE Output” as the '
-            'microphone in Zoom, Meet or Discord.',
+            'Download it, install it and restart the PC. After you connect, your phone is the '
+            'microphone “SoundSetu” in Zoom, Meet or Discord.',
           ),
           const SizedBox(height: 12),
           Text(

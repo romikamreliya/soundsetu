@@ -42,6 +42,7 @@ mod windows_only {
     use windows::{
         core::{w, Interface, Owned, GUID, HRESULT, HSTRING, PCWSTR, PWSTR},
         Win32::{
+            Devices::FunctionDiscovery::PKEY_Device_DeviceDesc,
             Media::Audio::{
                 eCapture, eCommunications, eConsole, eMultimedia, eRender, AudioSessionStateActive,
                 ERole, Endpoints::IAudioEndpointVolume, IAudioSessionControl2,
@@ -50,8 +51,9 @@ mod windows_only {
             },
             System::{
                 Com::{
-                    CoCreateInstance, CoInitializeEx, CoTaskMemFree, CLSCTX_ALL,
-                    COINIT_MULTITHREADED,
+                    CoCreateInstance, CoInitializeEx, CoTaskMemAlloc, CoTaskMemFree,
+                    StructuredStorage::PROPVARIANT, CLSCTX_ALL, COINIT_MULTITHREADED,
+                    STGM_READWRITE,
                 },
                 Registry::{
                     RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ,
@@ -61,6 +63,7 @@ mod windows_only {
                     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
                     PROCESS_QUERY_LIMITED_INFORMATION,
                 },
+                Variant::VT_LPWSTR,
             },
         },
     };
@@ -182,6 +185,28 @@ mod windows_only {
         Ok(())
     }
 
+    /// Change the name of a microphone or speaker, like the sound settings of Windows do. This
+    /// does not need an administrator. Windows adds the name of the driver in brackets.
+    pub fn rename(id: &str, name: &str) -> Result<()> {
+        // `PROPVARIANT::from` makes another kind of text, and with that the device disappears
+        let name: Vec<u16> = name.encode_utf16().chain([0]).collect();
+        let mut value = PROPVARIANT::default();
+        // SAFETY: the memory is big enough, and `value` frees it.
+        unsafe {
+            let memory = CoTaskMemAlloc(name.len() * 2).cast::<u16>();
+            anyhow::ensure!(!memory.is_null(), "no memory");
+            memory.copy_from_nonoverlapping(name.as_ptr(), name.len());
+            let inner = &mut *value.Anonymous.Anonymous;
+            inner.vt = VT_LPWSTR;
+            inner.Anonymous.pwszVal = PWSTR(memory);
+            let device = devices()?.GetDevice(&HSTRING::from(id))?;
+            let store = device.OpenPropertyStore(STGM_READWRITE)?;
+            store.SetValue(&PKEY_Device_DeviceDesc, &value)?;
+            store.Commit()?;
+        }
+        Ok(())
+    }
+
     /// The apps that record from this device right now.
     fn listeners(device: &IMMDevice) -> Result<Vec<u32>> {
         let mut found = Vec::new();
@@ -299,6 +324,9 @@ mod elsewhere {
 
     pub fn wrong_mic(_: &str) -> Result<Option<WrongMic>> {
         Ok(None)
+    }
+    pub fn rename(_: &str, _: &str) -> Result<()> {
+        Ok(())
     }
     pub fn mute() -> Result<Option<String>> {
         Ok(None)

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="SoundSetu">
+  <rect width="512" height="512" rx="116" fill="#0F4C4A"/>
+  <path d="M112 300V280A144 144 0 0 1 400 280V300" fill="none" stroke="#FFFFFF" stroke-width="40"/>
+  <g fill="#FFFFFF"><rect x="172" y="288" width="40" height="88" rx="20"/><rect x="236" y="216" width="40" height="160" rx="20"/><rect x="300" y="288" width="40" height="88" rx="20"/></g>
+  <g fill="#FFB627"><rect x="76" y="268" width="72" height="124" rx="32"/><rect x="364" y="268" width="72" height="124" rx="32"/></g>
+</svg>

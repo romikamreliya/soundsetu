@@ -151,7 +151,7 @@ Aa OS na niyam 6e, code thi badli shakay nahi.
 
 ### Mahatvana design nirnay
 
-1. **Virtual mic hamesha ek j rahe.** Zoom/Meet ma user ek vaar virtual mic select kare (Windows ma e "CABLE Output" name thi dekhay, kem ke VB-CABLE nu name badlvani chhut nathi; app aa spasht batave). Pachi engine piche thi source badle (PC mic ↔ mobile mic). Etle call chalu hoy tyare pan switch thay, ane phone disconnect thay to call app nu mic khovatu nathi.
+1. **Virtual mic hamesha ek j rahe.** Zoom/Meet ma user ek vaar virtual mic select kare (Windows ma e "SoundSetu (VB-Audio Virtual Cable)" name thi dekhay: app pehli vaar connect thata aagad nu name badle, VB-Audio nu name () ni andar rahe). Pachi engine piche thi source badle (PC mic ↔ mobile mic). Etle call chalu hoy tyare pan switch thay, ane phone disconnect thay to call app nu mic khovatu nathi.
 2. **Driver faqt jarur pade tyare.** "Speaker only" ma VB-CABLE/BlackHole joitu nathi. User pehli vaar mic vali mode dabave tyare j install puchhvu.
 3. **Connect vakhte j phone ni audio service sharu karvi.** Android ane iOS phone locked hoy tyare navu mic sharu karva deta nathi. App khulli hoy tyare session taiyar rakhvathi pachi PC thi mode badli shakay. Mic permission pehli vaar mic vali mode vakhte j mangvi; permission na hoy to faqt speaker service chale. Spike F ma sabit karvu.
 4. **Main device j route no malik.** Banne device thi request aave, pan Main j apply kare ane `revision` number vadhare. Etle ek sathe 2 jagya thi badlo to pan gotalo na thay.
@@ -480,6 +480,10 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 
 - [ ] `release.yml`, version number, SHA-256 checksums, changelog
 - [ ] README: screenshots, platform pramane download button, 3-step guide
+- [x] Web page banavyu: [site/index.html](site/index.html), GitHub Pages par `pages.yml` muke. Download button navi release jate shodhe (`.exe` ane `.apk`)
+- [ ] Web page chalu karvu: push, pachi GitHub ma Settings > Pages > Source > GitHub Actions
+- [ ] `main` nu rakshan: badha mate pull request ane owner ni manjuri (`gh auth login` pachi)
+- [ ] Android mate potani signing key (atyare debug key 6e). Key khovay to update na aapi shakay, etle backup jaruri
 - [ ] Troubleshooting: firewall, router isolation, driver, permissions
 - [ ] Version: ek j jagya e (`1.2.3`), app, installer, APK ane release tag badha e j vapre; Settings ma dekhay
 - [ ] Update, VS Code jevu ([rq.md](rq.md) ni vaat):
@@ -489,6 +493,8 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
   - Windows: installer chupchap chale ane app fari khule. Android: system nu "Update" dabavvu pade, Google no niyam 6e
   - Protocol badlay to banne device ne "update karo" spasht kahe
 - [ ] Uninstall test: audio setting ane app files saaf thay
+- [ ] VB-Audio ne puchhvu: virtual mic nu naam Windows ma "SoundSetu" karvu barabar 6e? Na pade to `pc::rename` no upyog kadhi nakhvo (pehli public release pahela)
+- [ ] Uninstall vakhte virtual mic nu naam "SoundSetu" mathi pachhu "CABLE Output" karvu
 
 **Distribution kharch ane limits:**
 

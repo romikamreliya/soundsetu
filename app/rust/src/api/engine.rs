@@ -99,6 +99,7 @@ pub struct _State {
     pub health: Health,
     pub problem: Option<Problem>,
     pub virtual_mic_ready: bool,
+    pub virtual_mic_name: String,
     pub speaker_silent: bool,
     pub ports: Vec<AudioPort>,
     pub peer_ports: Vec<AudioPort>,

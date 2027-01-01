@@ -11,7 +11,11 @@ use soundsetu_protocol::AudioPort;
 /// PC apps hear what is played into this speaker ...
 pub const CABLE_IN: &str = "CABLE Input";
 /// ... from this microphone.
-const CABLE_OUT: &str = "CABLE Output";
+pub const CABLE_OUT: &str = "CABLE Output";
+/// Its name after SoundSetu changed it, so that users find it in the lists of other apps.
+pub const OUR_NAME: &str = "SoundSetu";
+/// This part of the name always stays. Windows puts it in brackets behind the other one.
+const CABLE_MAKER: &str = "VB-Audio Virtual Cable";
 const AUTO_MIC: &str = "auto-mic";
 const AUTO_SPEAKER: &str = "auto-speaker";
 
@@ -30,6 +34,8 @@ pub struct Ports {
     numbers: Vec<(String, i32)>,
     /// PC: VB-CABLE's microphone.
     pub cable_out: Option<String>,
+    /// PC: what other apps call it, without the part in brackets.
+    pub cable_name: String,
     /// PC: VB-CABLE is installed.
     pub has_cable: bool,
     /// PC: Windows plays into VB-CABLE instead of a speaker.
@@ -50,8 +56,9 @@ fn sort_out(
     default_mic: Option<String>,
     default_speaker: Option<String>,
 ) -> Ports {
-    let (cables, mut list): (Vec<_>, Vec<_>) =
-        all.into_iter().partition(|p| p.name.contains("CABLE"));
+    let (cables, mut list): (Vec<_>, Vec<_>) = all
+        .into_iter()
+        .partition(|p| p.name.contains("CABLE") || p.name.contains(CABLE_MAKER));
     let here = |id: &String| list.iter().any(|p| p.is_input && p.id == *id);
     let first = || list.iter().find(|p| p.is_input).map(|p| p.id.clone());
     let mic = [&choice.mic, &default_mic]
@@ -64,13 +71,16 @@ fn sort_out(
         let used = if p.is_input { &mic } else { &default_speaker };
         p.chosen = used.as_ref() == Some(&p.id);
     }
-    let cable = |name, input| {
-        let mut found = cables.iter();
-        found.find(move |p| p.is_input == input && p.name.contains(name))
-    };
+    let cable_out = cables
+        .iter()
+        .find(|p| p.is_input && (p.name.contains(CABLE_OUT) || p.name.contains(CABLE_MAKER)));
+    let name = cable_out.and_then(|p| p.name.split(" (").next());
     Ports {
-        cable_out: cable(CABLE_OUT, true).map(|p| p.id.clone()),
-        has_cable: cable(CABLE_IN, false).is_some(),
+        cable_out: cable_out.map(|p| p.id.clone()),
+        cable_name: name.unwrap_or(CABLE_OUT).into(),
+        has_cable: cables
+            .iter()
+            .any(|p| !p.is_input && p.name.contains(CABLE_IN)),
         plays_into_cable: cables
             .iter()
             .any(|p| Some(&p.id) == default_speaker.as_ref()),
@@ -214,6 +224,13 @@ mod tests {
         let ports = sort_out(all(), &wish, cable, Some("CABLE Input".into()));
         assert_eq!(chosen(&ports), ["Desk mic"]);
         assert!(ports.plays_into_cable);
+        assert_eq!(ports.cable_name, "CABLE Output");
+
+        // SoundSetu gave it another name
+        let ours = port("SoundSetu (VB-Audio Virtual Cable)", true);
+        let ports = sort_out(vec![ours.clone()], &wish, None, None);
+        assert_eq!((ports.cable_out, ports.list.len()), (Some(ours.id), 0));
+        assert_eq!(ports.cable_name, "SoundSetu");
         assert_eq!(sort_out(vec![], &wish, None, None).mic(), None);
     }
 
