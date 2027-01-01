@@ -8,7 +8,7 @@ publish.workspace = true
 [dependencies]
 anyhow.workspace = true
 if-addrs = "0.16"
-log = "0.4"
+log = { version = "0.4", features = ["std"] }
 ring = "0.17"
 serde.workspace = true
 serde_json.workspace = true
@@ -23,4 +23,6 @@ windows = { version = "0.62.2", features = [
     "Win32_Media_Audio",
     "Win32_Media_Audio_Endpoints",
     "Win32_System_Com",
+    "Win32_System_Registry",
 ] }
+windows-core = "0.62.2"

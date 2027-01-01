@@ -1,6 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import 'platform.dart' as platform;
 import 'src/rust/api/engine.dart' as engine;
@@ -17,10 +18,23 @@ enum Stage { devices, pairing, home }
 
 @immutable
 class AudioPort {
-  const AudioPort(this.name, {this.isMic = false, this.bluetooth = false});
+  const AudioPort(
+    this.name, {
+    this.id = '',
+    this.isMic = false,
+    this.bluetooth = false,
+    this.chosen = false,
+  });
   final String name;
+  final String id;
   final bool isMic;
   final bool bluetooth;
+
+  /// The one its device uses.
+  final bool chosen;
+
+  /// The phone decides. See `core/engine/src/ports.rs`.
+  bool get automatic => id.startsWith('auto-');
 }
 
 @immutable
@@ -55,8 +69,10 @@ class Session extends ChangeNotifier {
         AudioPort('Realtek speakers'),
       ]),
       phone = const Device('Galaxy E15', DeviceKind.phone, [
-        AudioPort('Built-in microphone', isMic: true),
+        AudioPort('Automatic', id: 'auto-mic', isMic: true),
+        AudioPort('Phone microphone', isMic: true),
         AudioPort('Bluetooth headset', isMic: true, bluetooth: true),
+        AudioPort('Automatic', id: 'auto-speaker'),
         AudioPort('Phone speaker'),
         AudioPort('Bluetooth headset', bluetooth: true),
       ]) {
@@ -134,8 +150,22 @@ class Session extends ChangeNotifier {
 
   Endpoint _endpoint({required bool onPhone, required bool mic}) {
     final device = onPhone ? phone : pc;
-    return Endpoint(device, device.portsFor(mic: mic).first);
+    final ports = device.portsFor(mic: mic);
+    final none = AudioPort(mic ? 'No microphone found' : 'No speaker found', isMic: mic);
+    return Endpoint(device, ports.where((p) => p.chosen).firstOrNull ?? ports.firstOrNull ?? none);
   }
+
+  /// How loud the sound between the devices is since the last call, 0 to 1. For the moving bars.
+  double level() => sound;
+  double sound = .5;
+
+  /// PC: the app starts with Windows, in the background.
+  bool startsWithWindows = false;
+  void setStartsWithWindows(bool on) => update(() => startsWithWindows = on);
+
+  /// Phone: Android does not stop the app to save battery.
+  bool runsFreely = false;
+  void askToRunFreely() {}
 
   void _moveTo({required bool micOnPhone, required bool speakerOnPhone}) {
     // keep the chosen port
@@ -184,6 +214,7 @@ class Session extends ChangeNotifier {
 class LiveSession extends Session {
   LiveSession._(super.thisIs, super.appVersion, super.here, super.other) : super._live();
 
+  // until the other device has sent its list
   static const _phonePorts = [
     AudioPort('Phone microphone', isMic: true),
     AudioPort('Phone speaker or headset'),
@@ -200,9 +231,13 @@ class LiveSession extends Session {
     final session = LiveSession._(
       thisIs,
       engine.engineVersion(),
-      Device(about.name, thisIs, thisIs == DeviceKind.pc ? _pcPorts : _phonePorts),
-      _device(null, thisIs == DeviceKind.pc ? DeviceKind.phone : DeviceKind.pc),
+      Device(about.name, thisIs, const []),
+      _device(null, const [], thisIs == DeviceKind.pc ? DeviceKind.phone : DeviceKind.pc),
     );
+    session.startsWithWindows = engine.startsWithWindows();
+    // the user may have come back from the settings of the phone
+    AppLifecycleListener(onResume: session._lookAtBattery);
+    unawaited(session._lookAtBattery());
     final first = Completer<void>();
     engine.states().listen((state) {
       session._show(state);
@@ -212,32 +247,44 @@ class LiveSession extends Session {
     return session;
   }
 
-  static Device _device(engine.Peer? peer, DeviceKind kind) => Device(
+  static Device _device(engine.Peer? peer, List<engine.AudioPort> ports, DeviceKind kind) => Device(
     peer?.name ?? (kind == DeviceKind.pc ? 'PC' : 'Phone'),
     kind,
-    kind == DeviceKind.pc ? _pcPorts : _phonePorts,
+    ports.isEmpty ? (kind == DeviceKind.pc ? _pcPorts : _phonePorts) : _ports(ports),
     id: peer?.id ?? '',
     nearby: peer?.nearby ?? false,
   );
+
+  static List<AudioPort> _ports(List<engine.AudioPort> ports) => [
+    for (final p in ports)
+      AudioPort(p.name, id: p.id, isMic: p.isInput, bluetooth: p.bluetooth, chosen: p.chosen),
+  ];
+
+  Future<void> _lookAtBattery() async {
+    final free = await platform.runsFreely();
+    if (free != runsFreely) update(() => runsFreely = free);
+  }
 
   String theme = '';
 
   void _show(engine.State s) {
     final otherKind = other.kind;
+    final own = Device(here.name, thisIs, _ports(s.ports));
+    thisIs == DeviceKind.pc ? pc = own : phone = own;
     // the name stays while a screen that shows it slides away
     if (s.peer != null) {
-      final device = _device(s.peer, otherKind);
+      final device = _device(s.peer, s.peerPorts, otherKind);
       otherKind == DeviceKind.pc ? pc = device : phone = device;
     }
     _mic = _endpoint(onPhone: s.micOnPhone, mic: true);
     _speaker = _endpoint(onPhone: s.speakerOnPhone, mic: false);
     trusted = [
       for (final p in s.peers)
-        if (p.paired) _device(p, otherKind),
+        if (p.paired) _device(p, const [], otherKind),
     ];
     nearby = [
       for (final p in s.peers)
-        if (!p.paired) _device(p, otherKind),
+        if (!p.paired) _device(p, const [], otherKind),
     ];
     link = s.link;
     lostReason = s.lost;
@@ -268,8 +315,24 @@ class LiveSession extends Session {
   @override
   void setPort(Endpoint endpoint) {
     super.setPort(endpoint);
+    if (endpoint.port.id.isNotEmpty) engine.usePort(id: endpoint.port.id);
     _sendRoute();
   }
+
+  @override
+  double level() {
+    final (sent, heard) = engine.levels();
+    return math.max(sent, heard);
+  }
+
+  @override
+  void setStartsWithWindows(bool on) {
+    engine.startWithWindows(enabled: on);
+    update(() => startsWithWindows = engine.startsWithWindows());
+  }
+
+  @override
+  void askToRunFreely() => platform.askToRunFreely();
 
   @override
   void setMuted(bool on) => engine.setMuted(muted: on);

@@ -24,6 +24,7 @@ class Tray {
  private:
   void Fill(NOTIFYICONDATAW* data) const;
   void Update();
+  void UseShortcut(bool on);
   void Tell(const wchar_t* title, const wchar_t* text);
   void ShowWindowAgain();
   void ShowMenu();
@@ -33,6 +34,8 @@ class Tray {
   int shown_ = -1;
   bool explained_ = false;
   bool quitting_ = false;
+  // Ctrl+Alt+M belongs to us.
+  bool shortcut_ = false;
 };
 
 #endif  // RUNNER_TRAY_H_

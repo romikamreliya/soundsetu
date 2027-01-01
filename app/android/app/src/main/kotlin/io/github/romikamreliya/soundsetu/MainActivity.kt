@@ -2,10 +2,13 @@ package io.github.romikamreliya.soundsetu
 
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.Manifest.permission.RECORD_AUDIO
+import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -18,6 +21,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        AudioPorts.watch(this)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "soundsetu")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -32,6 +36,14 @@ class MainActivity : FlutterActivity() {
                         SoundService.start(this)
                         result.success(null)
                     }
+                    "runsFreely" -> result.success(
+                        getSystemService(PowerManager::class.java)
+                            .isIgnoringBatteryOptimizations(packageName),
+                    )
+                    "askToRunFreely" -> {
+                        askToRunFreely()
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -40,6 +52,17 @@ class MainActivity : FlutterActivity() {
     /** The name the user gave the phone, as in Bluetooth and hotspot lists. */
     private fun deviceName(): String =
         Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL
+
+    /** Some phones stop apps in the background to save battery, also while sound is playing. */
+    @SuppressLint("BatteryLife")
+    private fun askToRunFreely() {
+        val app = Uri.fromParts("package", packageName, null)
+        try {
+            startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app))
+        } catch (e: ActivityNotFoundException) {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))
+        }
+    }
 
     private fun askPermissions(result: MethodChannel.Result) {
         val wanted = buildList {

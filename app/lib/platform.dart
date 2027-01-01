@@ -27,6 +27,14 @@ Future<void> keepRunning() async {
   if (Platform.isAndroid) await _android.invokeMethod<void>('keepRunning');
 }
 
+/// Whether Android lets the app run in the background without limits. Always true elsewhere.
+Future<bool> runsFreely() async =>
+    !Platform.isAndroid || (await _android.invokeMethod<bool>('runsFreely') ?? true);
+
+Future<void> askToRunFreely() async {
+  if (Platform.isAndroid) await _android.invokeMethod<void>('askToRunFreely');
+}
+
 /// Open a web page or a page of the Windows settings.
 Future<void> openOnPc(String address) async {
   if (Platform.isWindows) await Process.start('explorer', [address]);

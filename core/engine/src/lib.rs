@@ -1,14 +1,16 @@
 //! SoundSetu engine: everything behind the UI.
 
 pub mod finder;
+pub mod journal;
 pub mod node;
 pub mod pairing;
-mod silence;
+pub mod pc;
+pub mod ports;
 pub mod store;
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-use anyhow::{bail, Result};
+use anyhow::{bail, Context, Result};
 pub use soundsetu_audio::{
     device::{self, Input},
     playout::{Playout, Snapshot, Stats},
@@ -57,12 +59,13 @@ pub async fn send_audio(
     };
     let limit = bits_per_second / 8 * 60 / 1000;
     // opening a device can take a moment
-    tokio::task::spawn_blocking(move || {
+    let start = tokio::task::spawn_blocking(move || {
         Sender::start(source, quality, stream_id, move |packet| {
             audio.send(packet, limit);
         })
-    })
-    .await?
+    });
+    let started = tokio::time::timeout(Duration::from_secs(5), start).await;
+    started.context("the audio system does not answer")??
 }
 
 /// Prepare to play a stream the other device announced. Packets flow in until the connection

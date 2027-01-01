@@ -27,8 +27,12 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
-  flutter_controller_->engine()->SetNextFrameCallback([&]() {
-    this->Show();
+  // started together with Windows: only the icon next to the clock
+  const bool hidden = wcsstr(GetCommandLineW(), L"--background") != nullptr;
+  flutter_controller_->engine()->SetNextFrameCallback([this, hidden]() {
+    if (!hidden) {
+      this->Show();
+    }
   });
 
   // Flutter can complete the first frame before the "show window" callback is

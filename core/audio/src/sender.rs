@@ -16,6 +16,7 @@ use soundsetu_protocol::{AudioPacket, Quality, SAMPLE_RATE};
 use crate::{
     codec::Encoder,
     device::{self, Input},
+    playout::Peak,
     resample::Resampler,
 };
 
@@ -53,6 +54,7 @@ struct Packer {
     until: Instant,
     /// The device gives nothing at the moment.
     quiet: bool,
+    peak: Arc<Peak>,
 }
 
 impl Packer {
@@ -70,6 +72,7 @@ impl Packer {
             timestamp: 0,
             until: now,
             quiet: false,
+            peak: Arc::default(),
         })
     }
 
@@ -117,6 +120,8 @@ impl Packer {
     }
 
     fn finish(&mut self, emit: &mut dyn FnMut(&[u8])) {
+        self.peak
+            .add(self.pcm.iter().fold(0.0, |loudest, s| s.abs().max(loudest)));
         if self.encoder.encode(&self.pcm, &mut self.payload).is_ok() {
             AudioPacket {
                 stream_id: self.stream_id,
@@ -138,6 +143,8 @@ impl Packer {
 pub struct Sender {
     stop: Arc<AtomicBool>,
     failed: Arc<AtomicBool>,
+    /// What is recorded.
+    pub peak: Arc<Peak>,
     thread: Option<thread::JoinHandle<()>>,
 }
 
@@ -149,20 +156,23 @@ impl Sender {
         stream_id: u8,
         emit: impl FnMut(&[u8]) + Send + 'static,
     ) -> Result<Self> {
-        let stop = Arc::new(AtomicBool::new(false));
-        let failed = Arc::new(AtomicBool::new(false));
+        let job = Job {
+            source,
+            quality,
+            stream_id,
+            stop: Arc::default(),
+            failed: Arc::default(),
+            peak: Arc::default(),
+        };
+        let (stop, failed, peak) = (job.stop.clone(), job.failed.clone(), job.peak.clone());
         let (ready_tx, ready) = mpsc::channel();
-        let (stop2, failed2) = (stop.clone(), failed.clone());
         let thread = thread::Builder::new()
             .name("soundsetu-send".into())
-            .spawn(move || {
-                run(
-                    source, quality, stream_id, emit, &stop2, &failed2, &ready_tx,
-                );
-            })?;
+            .spawn(move || run(job, emit, &ready_tx))?;
         let sender = Self {
             stop,
             failed,
+            peak,
             thread: Some(thread),
         };
         ready
@@ -187,15 +197,25 @@ impl Drop for Sender {
     }
 }
 
-fn run(
+/// What the recording thread needs.
+struct Job {
     source: Source,
     quality: Quality,
     stream_id: u8,
-    mut emit: impl FnMut(&[u8]),
-    stop: &AtomicBool,
-    failed: &AtomicBool,
-    ready: &mpsc::Sender<Result<()>>,
-) {
+    stop: Arc<AtomicBool>,
+    failed: Arc<AtomicBool>,
+    peak: Arc<Peak>,
+}
+
+fn run(job: Job, mut emit: impl FnMut(&[u8]), ready: &mpsc::Sender<Result<()>>) {
+    let Job {
+        source,
+        quality,
+        stream_id,
+        stop,
+        failed,
+        peak,
+    } = job;
     crate::urgent_thread();
     let stopped = || stop.load(Relaxed);
     match source {
@@ -205,6 +225,7 @@ fn run(
                 Ok(p) => p,
                 Err(e) => return drop(ready.send(Err(e))),
             };
+            packer.peak = peak;
             let _ = ready.send(Ok(()));
             let block = Duration::from_millis(5);
             for n in 1.. {
@@ -238,6 +259,7 @@ fn run(
                 Ok(all) => all,
                 Err(e) => return drop(ready.send(Err(e))),
             };
+            packer.peak = peak;
             let _ = ready.send(Ok(()));
             let mut sound = vec![[0.0; 2]; rx.buffer().capacity()];
             while !stopped() {

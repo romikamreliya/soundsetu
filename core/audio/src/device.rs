@@ -19,8 +19,8 @@ use std::{
 use anyhow::{anyhow, bail, Context, Result};
 use cpal::{
     traits::{DeviceTrait, HostTrait, StreamTrait},
-    BufferSize, Device, ErrorKind, FromSample, Sample, SampleFormat, SizedSample, StreamConfig,
-    SupportedStreamConfig,
+    BufferSize, Device, ErrorKind, FromSample, InterfaceType, Sample, SampleFormat, SizedSample,
+    StreamConfig, SupportedStreamConfig,
 };
 use rtrb::{Consumer, RingBuffer};
 use soundsetu_protocol::{AudioPort, SAMPLE_RATE};
@@ -49,13 +49,18 @@ impl Running {
     }
 }
 
-/// Id and name of the speaker the user chose in the OS.
-pub fn default_speaker() -> Option<(String, String)> {
-    let device = cpal::default_host().default_output_device()?;
-    let name = device.description().ok()?.name().to_string();
-    Some((device.id().ok()?.to_string(), name))
+/// Id of the microphone or speaker the user chose in the OS.
+pub fn default_port(input: bool) -> Option<String> {
+    let host = cpal::default_host();
+    let device = if input {
+        host.default_input_device()
+    } else {
+        host.default_output_device()
+    };
+    Some(device?.id().ok()?.to_string())
 }
 
+/// All microphones and speakers. `chosen` is left for the caller. Android lists them in Kotlin.
 pub fn ports() -> Result<Vec<AudioPort>> {
     let host = cpal::default_host();
     let mut ports = Vec::new();
@@ -73,6 +78,8 @@ pub fn ports() -> Result<Vec<AudioPort>> {
                     id: id.to_string(),
                     name: about.name().to_string(),
                     is_input,
+                    bluetooth: about.interface_type() == InterfaceType::Bluetooth,
+                    chosen: false,
                 });
             }
         }
@@ -235,11 +242,12 @@ fn to_stereo(channels: usize, get: impl Fn(usize) -> f32) -> [f32; 2] {
     }
 }
 
-/// Start playing.
-#[allow(unreachable_code)] // Android returns early
-pub fn play(port: Option<&str>, playout: Playout) -> Result<Running> {
+/// Start playing. `call` plays like a phone call, which Android needs while the microphone of a
+/// Bluetooth headset is on.
+#[allow(unreachable_code, unused_variables)] // Android returns early, others ignore `call`
+pub fn play(port: Option<&str>, call: bool, playout: Playout) -> Result<Running> {
     #[cfg(target_os = "android")]
-    return android::play(port, playout);
+    return android::play(port, call, playout);
     let device = find(port, false)?;
     let mut playout = playout;
     // Windows converts this to what the speaker needs

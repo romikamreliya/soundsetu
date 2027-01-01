@@ -209,7 +209,7 @@ class _Ports extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(Gap.xs, 12, Gap.xs, 0),
             child: Text(
-              'In ChatGPT, Zoom or Meet, choose “CABLE Output” as the microphone.',
+              'PC apps hear the phone now. If one does not, choose “CABLE Output” as its microphone.',
               style: context.text.bodyMedium,
             ),
           ),
@@ -218,15 +218,19 @@ class _Ports extends StatelessWidget {
   }
 }
 
-/// Every microphone (or speaker) on both devices.
+/// Every microphone (or speaker) on both devices. Headsets appear while it is open.
 class PortSheet extends StatelessWidget {
   const PortSheet({super.key, required this.session, required this.mic});
   final Session session;
   final bool mic;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: session, builder: (context, _) => _sheet(context));
+
+  Widget _sheet(BuildContext context) {
     final now = mic ? session.mic : session.speaker;
+    final icon = mic ? SetuIcons.mic : SetuIcons.speaker;
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.l),
@@ -239,14 +243,26 @@ class PortSheet extends StatelessWidget {
               SectionTitle(device.name),
               Panel(
                 children: [
+                  if (device.portsFor(mic: mic).isEmpty)
+                    SetuRow(
+                      icon: icon,
+                      title: mic ? 'No microphone found' : 'No speaker found',
+                      detail: 'Plug one in and it appears here',
+                    ),
                   for (final port in device.portsFor(mic: mic))
                     SetuRow(
-                      icon: port.bluetooth
-                          ? SetuIcons.bluetooth
-                          : (mic ? SetuIcons.mic : SetuIcons.speaker),
+                      icon: port.bluetooth ? SetuIcons.bluetooth : icon,
                       title: port.name,
-                      detail: port.bluetooth ? 'Sound arrives a little later' : null,
-                      selected: now.device == device && now.port == port,
+                      detail: switch ((port.automatic, port.bluetooth, mic)) {
+                        (true, _, _) => 'Your headset if there is one, or the phone',
+                        (_, true, true) => 'Sounds like a phone call',
+                        (_, true, false) => 'Sound arrives a little later',
+                        _ => null,
+                      },
+                      selected:
+                          now.device.kind == device.kind &&
+                          now.port.id == port.id &&
+                          now.port.name == port.name,
                       onTap: () async {
                         final next = Endpoint(device, port);
                         if (mic && next.onPhone && !await _phoneMicReady(context, session)) return;

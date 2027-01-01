@@ -1400,6 +1400,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "flutter_rust_bridge",
+ "jni",
  "soundsetu-engine",
  "tokio",
 ]
@@ -1617,6 +1618,7 @@ dependencies = [
  "spake2",
  "tokio",
  "windows",
+ "windows-core",
 ]
 
 [[package]]

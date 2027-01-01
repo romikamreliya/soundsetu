@@ -91,11 +91,11 @@ impl StreamFormat {
     }
 }
 
-/// One mic or speaker of one device. `port: None` is that device's default.
+/// The device whose mic or speaker is used. Which one of its mics or speakers is that device's own
+/// choice, see [`AudioPort::chosen`].
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Endpoint {
     pub device: DeviceId,
-    pub port: Option<String>,
 }
 
 /// Which mic and speaker are in use. Only the Main device changes it and raises `revision`.
@@ -117,6 +117,11 @@ pub struct AudioPort {
     pub id: String,
     pub name: String,
     pub is_input: bool,
+    #[serde(default)]
+    pub bluetooth: bool,
+    /// The one its device uses now.
+    #[serde(default)]
+    pub chosen: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -147,8 +152,10 @@ pub enum Control {
     PairProof(Vec<u8>),
     /// The code was wrong. A new `Pair` follows.
     PairFailed,
-    /// A headset was plugged in, or the driver was installed.
+    /// A headset was plugged in, another port was chosen, or the driver was installed.
     CapabilitiesChanged(Capabilities),
+    /// Use this microphone or speaker of yours, by [`AudioPort::id`].
+    UsePort(String),
     /// Any device may send this.
     RequestRoute(Route),
     /// Only the Main device sends this.
@@ -237,6 +244,8 @@ mod tests {
                     id: "a".into(),
                     name: "Mic".into(),
                     is_input: true,
+                    bluetooth: false,
+                    chosen: true,
                 }],
                 ..Default::default()
             },
@@ -247,7 +256,6 @@ mod tests {
     fn control_survives_the_trip() {
         let endpoint = Endpoint {
             device: DeviceId("phone".into()),
-            port: None,
         };
         let route = Route {
             revision: 7,

@@ -7,6 +7,7 @@ import 'package:soundsetu/features/home.dart';
 import 'package:soundsetu/main.dart';
 import 'package:soundsetu/session.dart';
 import 'package:soundsetu/theme/tokens.dart';
+import 'package:soundsetu/widgets/bridge.dart';
 
 import 'screens.dart';
 
@@ -93,7 +94,7 @@ void main() {
     await showScreen(tester, HomeScreen(session: s), desktopSize);
     await tester.tap(find.text('Microphone'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Built-in microphone'));
+    await tester.tap(find.text('Phone microphone'));
     await tester.pumpAndSettle();
     expect(s.mic.onPhone, isFalse);
     await tester.tap(find.text('Get VB-CABLE'));
@@ -155,6 +156,42 @@ void main() {
     s.disconnect();
     await tester.pumpAndSettle();
     expect(find.text('Connect your PC'), findsOneWidget);
+  });
+
+  testWidgets('the bars move only when there is sound', (tester) async {
+    final s = Session.sample()..sound = 0;
+    await tester.pumpWidget(SoundSetuApp(session: s));
+    await tester.pump(const Duration(seconds: 1));
+    bool moves() => tester.binding.hasScheduledFrame;
+    expect(moves(), isFalse);
+
+    s.sound = .3;
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(moves(), isTrue);
+
+    s.sound = 0;
+    for (var i = 0; i < 120; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(moves(), isFalse);
+  });
+
+  test('a quiet room is flat and a loud voice is high', () {
+    expect(barHeight(0), 0);
+    expect(barHeight(.002), 0);
+    expect(barHeight(.05), inInclusiveRange(.4, .7));
+    expect(barHeight(1), 1);
+  });
+
+  testWidgets('a PC without a microphone says so', (tester) async {
+    final s = Session.sample()
+      ..pc = const Device('My PC', DeviceKind.pc, [AudioPort('Realtek speakers')]);
+    s.setMode(AudioMode.speakerOnly);
+    expect(s.mic.port.name, 'No microphone found');
+    await showScreen(tester, Scaffold(body: PortSheet(session: s, mic: true)), phoneSize);
+    await tester.tap(find.text('No microphone found'));
+    expect(s.mic.onPhone, isFalse);
   });
 
   testWidgets('a wrong address is explained', (tester) async {

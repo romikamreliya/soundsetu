@@ -40,6 +40,7 @@ class SoundService : Service() {
             val waitedLong =
                 lostSince != 0L && SystemClock.elapsedRealtime() - lostSince > KEEP_SEARCHING_MS
             if (now % 8 == IDLE || waitedLong) return stopSelf()
+            AudioPorts.useHeadsetMic(now % 8 == CONNECTED && now and 32 != 0)
             if (now != shown) {
                 shown = now
                 getSystemService(NotificationManager::class.java).notify(ID, notification(now))
@@ -95,6 +96,7 @@ class SoundService : Service() {
 
     override fun onDestroy() {
         clock.removeCallbacks(look)
+        AudioPorts.useHeadsetMic(false)
         wifi?.release()
         awake?.release()
         super.onDestroy()

@@ -6,10 +6,13 @@ use std::{
 
 use anyhow::Result;
 use flutter_rust_bridge::frb;
-use soundsetu_engine::node::{Command, Config, Node};
+use soundsetu_engine::{
+    node::{Command, Config, Node},
+    pc,
+};
 pub use soundsetu_engine::{
     node::{Health, LinkState, LostReason, Peer, Problem, State},
-    Quality,
+    AudioPort, Quality,
 };
 use tokio::runtime::Runtime;
 
@@ -64,6 +67,15 @@ pub struct _Peer {
     pub nearby: bool,
 }
 
+#[frb(mirror(AudioPort))]
+pub struct _AudioPort {
+    pub id: String,
+    pub name: String,
+    pub is_input: bool,
+    pub bluetooth: bool,
+    pub chosen: bool,
+}
+
 #[frb(mirror(State))]
 pub struct _State {
     pub link: LinkState,
@@ -81,6 +93,8 @@ pub struct _State {
     pub problem: Option<Problem>,
     pub virtual_mic_ready: bool,
     pub speaker_silent: bool,
+    pub ports: Vec<AudioPort>,
+    pub peer_ports: Vec<AudioPort>,
     pub address: String,
     pub theme: String,
 }
@@ -111,7 +125,8 @@ pub(crate) fn quit() {
 
 #[frb(init)]
 pub fn init_app() {
-    flutter_rust_bridge::setup_default_user_utils();
+    // the engine keeps its own log
+    flutter_rust_bridge::setup_backtrace();
 }
 
 #[frb(sync)]
@@ -126,15 +141,36 @@ pub fn start(dir: String, name: String, is_pc: bool) -> Result<()> {
     if ENGINE.get().is_some() {
         return Ok(());
     }
+    let dir = PathBuf::from(dir);
+    soundsetu_engine::journal::open(&dir);
     let runtime = soundsetu_engine::runtime()?;
     let node = runtime.block_on(Node::start(Config {
-        dir: PathBuf::from(dir),
+        dir,
         name,
         is_pc,
         test_port: None,
     }))?;
     let _ = ENGINE.set(Engine { runtime, node });
+    crate::native::tell_ports();
     Ok(())
+}
+
+/// How loud the sound is, 0 to 1: what this device sends, and what it hears. Each call starts
+/// again, so only one place may ask.
+#[frb(sync)]
+pub fn levels() -> (f32, f32) {
+    node().map_or((0.0, 0.0), Node::levels)
+}
+
+/// Always false except on Windows.
+#[frb(sync)]
+pub fn starts_with_windows() -> bool {
+    pc::starts_with_windows()
+}
+
+#[frb(sync)]
+pub fn start_with_windows(enabled: bool) -> Result<()> {
+    pc::start_with_windows(enabled)
 }
 
 /// The state now, and every change after it.
@@ -188,6 +224,12 @@ pub fn set_route(mic_on_phone: bool, speaker_on_phone: bool) {
 #[frb(sync)]
 pub fn set_muted(muted: bool) {
     send(Command::Mute(muted));
+}
+
+/// Use this microphone or speaker, of this device or the connected one.
+#[frb(sync)]
+pub fn use_port(id: String) {
+    send(Command::UsePort(id));
 }
 
 #[frb(sync)]

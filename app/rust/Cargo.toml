@@ -12,6 +12,9 @@ flutter_rust_bridge = "=2.13.0"
 soundsetu-engine = { path = "../../core/engine" }
 tokio = { version = "1.55.1", features = ["rt-multi-thread", "sync", "time"] }
 
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.22.5"
+
 # Same as in core/Cargo.toml: audio must keep up in debug builds of the app too.
 [profile.dev.package."*"]
 opt-level = 3

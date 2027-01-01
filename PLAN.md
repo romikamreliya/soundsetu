@@ -396,27 +396,30 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 - [x] Phase 1 ni UI ne Rust core sathe jodvi
 - [x] Windows: system sound capture, ane phone par sound jaay tyare PC speaker shant
 - [x] Windows: window bandh karo to tray ma chalu rahe; tray menu ma mute, disconnect, quit
-- [ ] Windows: "PC sharu thay tyare app sharu karo" option, sleep pachi auto reconnect
+- [x] Windows: "PC sharu thay tyare app sharu karo" option (Settings ma, default off)
+- [ ] Windows: sleep pachi auto reconnect asli PC par check
 - [x] Android: connect vakhte foreground service (`mediaPlayback`; mic permission malya pachi `microphone` pan), wake lock ane Wi-Fi lock
 - [x] Android: notification ma Mute ane Disconnect button
-- [ ] Android: battery optimization band karvani guide
+- [x] Android: battery optimization band karvani option (Settings > "Keep sound running")
 - [x] Background ma Wi-Fi jaay ne pacho aave to audio potani mele sharu thay
-- [ ] Live level meter, volume, connection status, Speaker test
+- [x] Live level: logo na bar fakt sacho avaj aave ke jay tyare j hale ([rq.md](rq.md) ni vaat); connection status
+- Volume ane Speaker test nathi banavya: phone na volume button ane hala bar e j kaam kare 6e
 - [ ] GitHub par `v0.1.0-alpha` (APK + Windows installer)
 
 #### 4B: Call ane Mic only (`v0.2-alpha`)
 
-- [ ] Windows: VB-CABLE install flow, pehli vaar mic mode dabave tyare (credit, donation link ane restart message sathe)
+- [x] Windows: VB-CABLE mate samjan ane download page, pehli vaar mic mode dabave tyare (credit, donation link ane restart message sathe)
 - [ ] Windows: VB-CABLE install default speaker/mic badli nakhe 6e (Phase 0 ma jovayu). Install pahela save karva, pachi ane restart pachi pachu lavva
-- [ ] Virtual mic no source badalvo: PC mic ↔ mobile mic, call chalu hoy tyare
-- [ ] Windows: default mic set karvu, ane app bandh ke crash thay to **junu setting pachu lavvu**
+- [x] Virtual mic no source badalvo: PC mic ↔ mobile mic, call chalu hoy tyare
+- [x] Windows: default mic set karvu, ane disconnect, quit ke crash pachi na start par **junu setting pachu lavvu**
 - [x] One-tap modes, chhelli mode yaad rakhvi
-- [ ] Device ni andar nu mic/speaker select (built-in, wired, Bluetooth)
+- [x] Ek device ma 2-3 mic/speaker hoy to pasandgi, banne device thi; headset kadho to "Automatic", pachu lagavo to e j ([0004](docs/adr/0004-microphones-and-speakers.md))
+- [ ] Bluetooth headset na mic no asli test (code 6e, headset joye)
 - [x] Phone thi route ane mute control
 - [x] Mute vakhte phone par j audio mokalvanu bandh
-- [ ] Mic test: 5 second bolo ane pachu sambhlo
-- [ ] Global mute shortcut
-- [ ] Disconnect flow: 5 second reconnect, pachi "PC mic/speaker vapro" notification
+- [x] Mic test: bolo etle bar hale; alag recording nathi
+- [x] Global mute shortcut: Ctrl + Alt + M
+- [x] Disconnect flow: pote reconnect, pachi notification ane "Connection lost" screen; "Disconnect" PC na mic/speaker pachha aape
 - [ ] GitHub par `v0.2.0-alpha`
 
 **Done kyare:**
@@ -425,7 +428,7 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 - [ ] Example 2: mobile nu mic chale ane avaj PC speaker ma aave
 - [ ] Speaker only VB-CABLE install vagar chale
 - [ ] Chalu Zoom call ma mode badlo to Zoom nu setting badalvu na pade, ane 1 second ma navo avaj aave
-- [ ] Phone locked hoy tyare PC thi mode badli shakay
+- [x] Phone locked hoy tyare PC thi mode badli shakay
 - [ ] App force-close karya pachi PC nu junu audio setting pachu aave
 - [ ] Background test: phone lock + PC window bandh, 2 kalak audio atkya vagar chale
 
@@ -478,7 +481,13 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 - [ ] `release.yml`, version number, SHA-256 checksums, changelog
 - [ ] README: screenshots, platform pramane download button, 3-step guide
 - [ ] Troubleshooting: firewall, router isolation, driver, permissions
-- [ ] App ma "New version available" check
+- [ ] Version: ek j jagya e (`1.2.3`), app, installer, APK ane release tag badha e j vapre; Settings ma dekhay
+- [ ] Update, VS Code jevu ([rq.md](rq.md) ni vaat):
+  - App divas ma ek vaar GitHub Releases ma navu version juve (koi user data nathi mokalto; Settings ma band kari shakay)
+  - Navu hoy to nano "Update" button. Call chalu hoy tyare kyarey pote restart na thay
+  - Click: download, pachi SHA-256 ane amari signing key check. Khotu hoy to install na thay
+  - Windows: installer chupchap chale ane app fari khule. Android: system nu "Update" dabavvu pade, Google no niyam 6e
+  - Protocol badlay to banne device ne "update karo" spasht kahe
 - [ ] Uninstall test: audio setting ane app files saaf thay
 
 **Distribution kharch ane limits:**

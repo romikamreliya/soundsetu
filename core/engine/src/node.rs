@@ -9,43 +9,54 @@ use std::{
     future::pending,
     net::{IpAddr, Ipv4Addr, SocketAddr},
     path::PathBuf,
-    sync::Arc,
+    sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
 
-use anyhow::{anyhow, Result};
+use anyhow::{anyhow, Context, Result};
 use soundsetu_audio::{
     device::{self, Input, Running},
-    playout::Stats,
+    playout::{Peak, Playout, Stats},
     sender::{Sender, Source},
     testing,
 };
 use soundsetu_net::{connect, Fingerprint, Identity, Link, Listener};
 use soundsetu_protocol::{
-    Control, DeviceId, Endpoint, Quality, Route, StreamFormat, PROTOCOL_VERSION,
+    AudioPacket, AudioPort, Capabilities, Control, DeviceId, Endpoint, Quality, Route,
+    StreamFormat, PROTOCOL_VERSION,
 };
 use tokio::{
     sync::{mpsc, oneshot, watch},
-    time::{interval, MissedTickBehavior},
+    time::{interval, timeout, MissedTickBehavior},
 };
 
 use crate::{
     finder::{self, Beacon, Finder},
     pairing::{self, Agreement, Try},
-    receive_audio, send_audio, silence,
+    pc,
+    ports::{self, Ports, CABLE_IN},
+    receive_audio, send_audio,
     store::{Store, Trusted},
 };
 
-/// PC apps hear what is played here through "CABLE Output".
-const VIRTUAL_MIC: &str = "CABLE Input";
+/// The audio library puts this before the id that Windows uses.
+const WASAPI: &str = "wasapi:";
 const TICK: Duration = Duration::from_millis(500);
 /// A device that has not answered for this long is not nearby anymore.
 const FORGET_NEARBY: Duration = Duration::from_secs(5);
 /// Searching longer than this is shown as a lost connection. The search goes on.
 const GIVE_UP: Duration = Duration::from_secs(6);
+/// Handling one event should never take longer.
+const SLOW: Duration = Duration::from_secs(2);
 /// Wrong codes before the pairing starts over.
 const TRIES: u32 = 5;
+/// Opening a device takes less than a second.
+const PATIENCE: Duration = Duration::from_secs(5);
 const RETRY_SOUND: Duration = Duration::from_secs(2);
+/// How often a PC looks for new microphones and speakers.
+const LOOK_AGAIN: Duration = Duration::from_secs(3);
+/// Microphones and speakers accepted from the other device.
+const MAX_PORTS: usize = 32;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum LinkState {
@@ -124,9 +135,19 @@ pub struct State {
     pub virtual_mic_ready: bool,
     /// SoundSetu keeps this PC's own speaker muted.
     pub speaker_silent: bool,
+    /// Microphones and speakers of this device, and of the connected one.
+    pub ports: Vec<AudioPort>,
+    pub peer_ports: Vec<AudioPort>,
     /// This device's address in the network.
     pub address: String,
     pub theme: String,
+}
+
+/// How loud the sound is right now.
+#[derive(Default)]
+struct Meters {
+    sent: Option<Arc<Peak>>,
+    heard: Option<Arc<Stats>>,
 }
 
 #[derive(Debug)]
@@ -142,6 +163,10 @@ pub enum Command {
         speaker_on_phone: bool,
     },
     Mute(bool),
+    /// Use this microphone or speaker, from `State::ports` or `State::peer_ports`.
+    UsePort(String),
+    /// Phone: everything Android can record from and play on, with its numbers.
+    Ports(Vec<(AudioPort, i32)>),
     Quality(Quality),
     CleanVoice(bool),
     Retry,
@@ -167,6 +192,7 @@ pub struct Config {
 pub struct Node {
     commands: mpsc::UnboundedSender<Command>,
     pub state: watch::Receiver<State>,
+    meters: Arc<Mutex<Meters>>,
 }
 
 impl Node {
@@ -187,11 +213,7 @@ impl Node {
         if !config.is_pc {
             let listener = Listener::bind((ip, 0).into(), &me)?;
             listening = listener.address()?.port();
-            tokio::spawn(accept(
-                listener,
-                hello(&config, &me, false),
-                events_tx.clone(),
-            ));
+            tokio::spawn(accept(listener, hello(&config, &me), events_tx.clone()));
         }
         let (commands, command_rx) = mpsc::unbounded_channel();
         let (state_tx, state) = watch::channel(State::default());
@@ -215,9 +237,14 @@ impl Node {
             active: None,
             wrong_code: false,
             revision: 0,
-            silenced: false,
+            silent: None,
+            mic_taken: false,
+            pc_mic: None,
             problem: None,
-            virtual_mic: false,
+            ports: Ports::default(),
+            looked_at: Instant::now(),
+            peer_ports: Vec::new(),
+            meters: Arc::default(),
             address: String::new(),
             my_id: me.fingerprint().to_string(),
             me,
@@ -229,8 +256,22 @@ impl Node {
             state: state_tx,
         };
         actor.first_steps().await;
+        let meters = actor.meters.clone();
         tokio::spawn(actor.run(finder, command_rx, events));
-        Ok(Self { commands, state })
+        Ok(Self {
+            commands,
+            state,
+            meters,
+        })
+    }
+
+    /// Loudest sample sent and heard since the last call, 0 to 1.
+    pub fn levels(&self) -> (f32, f32) {
+        let meters = self.meters.lock().expect("nothing panics while holding it");
+        (
+            meters.sent.as_ref().map_or(0.0, |p| p.take()),
+            meters.heard.as_ref().map_or(0.0, |s| s.peak.take()),
+        )
     }
 
     pub fn send(&self, command: Command) {
@@ -238,16 +279,15 @@ impl Node {
     }
 }
 
-fn hello(config: &Config, me: &Identity, virtual_mic_ready: bool) -> Control {
+fn hello(config: &Config, me: &Identity) -> Control {
     Control::Hello {
         id: DeviceId(me.fingerprint().to_string()),
         name: config.name.clone(),
         protocol_version: PROTOCOL_VERSION,
-        caps: soundsetu_protocol::Capabilities {
+        // the rest follows when both are paired
+        caps: Capabilities {
             can_be_main: config.is_pc,
-            can_capture_system: config.is_pc,
-            virtual_mic_ready,
-            ports: Vec::new(),
+            ..Default::default()
         },
     }
 }
@@ -275,6 +315,19 @@ enum Event {
     /// From the other device. `None`: the connection is gone.
     Message(Option<Control>),
     Tick,
+}
+
+impl Event {
+    fn name(&self) -> &'static str {
+        match self {
+            Event::Command(_) => "a command",
+            Event::Beacon(..) => "an answer to the search",
+            Event::Connected(_) => "connecting",
+            Event::Accepted(_) => "a visitor",
+            Event::Message(_) => "a message",
+            Event::Tick => "a tick",
+        }
+    }
 }
 
 /// What the user chose.
@@ -337,9 +390,26 @@ struct Sending {
     speaker: Option<String>,
 }
 
+/// Where received sound is played.
+#[derive(Clone, PartialEq)]
+struct Target {
+    port: Option<String>,
+    /// Phone: play like a phone call, see [`Ports::plays_like_a_call`].
+    call: bool,
+}
+
+/// PC: its own microphone, played into the virtual one. So apps that use "CABLE Output" go on
+/// hearing the user when the microphone is moved from the phone to the PC.
+struct PcMic {
+    port: String,
+    sender: Sender,
+    running: Running,
+}
+
 struct Playing {
     stream_id: u8,
     format: StreamFormat,
+    target: Target,
     /// `None` when the speaker could not be opened. It is tried again.
     open: Option<(Running, Arc<Stats>)>,
     counted: (u32, u32),
@@ -371,9 +441,16 @@ struct Actor {
 
     route: Wish,
     revision: u64,
-    silenced: bool,
+    /// The speaker that was default when SoundSetu made it silent.
+    silent: Option<String>,
+    /// SoundSetu made "CABLE Output" the microphone of Windows, and keeps it filled.
+    mic_taken: bool,
+    pc_mic: Option<PcMic>,
     problem: Option<Problem>,
-    virtual_mic: bool,
+    ports: Ports,
+    looked_at: Instant,
+    peer_ports: Vec<AudioPort>,
+    meters: Arc<Mutex<Meters>>,
     /// This device's address, empty without a network.
     address: String,
 }
@@ -385,9 +462,12 @@ async fn next_message(active: &mut Option<Active>) -> Option<Control> {
     }
 }
 
-/// Run something slow that must not block the network.
+/// Run something slow that must not block the network. Windows may also never answer, and then
+/// everything else has to go on.
 async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Result<T> {
-    Ok(tokio::task::spawn_blocking(f).await?)
+    let task = tokio::task::spawn_blocking(f);
+    let done = timeout(PATIENCE, task).await;
+    Ok(done.context("the audio system does not answer")??)
 }
 
 impl Actor {
@@ -395,8 +475,10 @@ impl Actor {
         if self.config.is_pc && self.config.test_port.is_none() {
             // left over from a crash
             self.sound_on().await;
+            self.look_at_ports().await;
+            self.give_mic_back().await;
         }
-        self.look_for_driver().await;
+        self.look_at_ports().await;
         self.address = own_address();
         if let Some(id) = self.target.take() {
             if self.store.saved.trusts(&id) {
@@ -406,16 +488,132 @@ impl Actor {
         self.publish();
     }
 
-    async fn look_for_driver(&mut self) {
-        if !self.config.is_pc {
+    // ---- microphones and speakers ----
+
+    /// PC: what is there now? Phones are told by Android, see `Command::Ports`.
+    async fn look_at_ports(&mut self) {
+        self.looked_at = Instant::now();
+        if !self.config.is_pc || self.config.test_port.is_some() {
             return;
         }
-        let ports = blocking(device::ports).await.and_then(|p| p);
-        let ports = ports.unwrap_or_default();
-        self.virtual_mic = self.config.test_port.is_some()
-            || ports
-                .iter()
-                .any(|p| !p.is_input && p.name.contains(VIRTUAL_MIC));
+        let saved = &self.store.saved;
+        let choice = saved.ports.clone();
+        let before = saved.mic_before.as_ref();
+        let mic = before.map(|(mic, _)| format!("{WASAPI}{mic}"));
+        if let Ok(ports) = blocking(move || ports::on_pc(&choice, mic)).await {
+            self.set_ports(ports).await;
+        }
+    }
+
+    async fn set_ports(&mut self, ports: Ports) {
+        if self.ports != ports {
+            self.ports = ports;
+            self.tell_ports().await;
+        }
+    }
+
+    async fn tell_ports(&mut self) {
+        let caps = Capabilities {
+            can_be_main: self.config.is_pc,
+            can_capture_system: self.config.is_pc,
+            virtual_mic_ready: self.ports.has_cable,
+            ports: self.ports.list.clone(),
+        };
+        if let Some(active) = &mut self.active {
+            if matches!(active.phase, Phase::Up) {
+                let message = Control::CapabilitiesChanged(caps);
+                let _ = active.link.send(&message).await;
+            }
+        }
+    }
+
+    /// Use one of this device's own ports.
+    async fn use_port(&mut self, id: &str) {
+        let Some(port) = self.ports.list.iter().find(|p| p.id == id).cloned() else {
+            return;
+        };
+        if self.config.is_pc && !port.is_input && self.config.test_port.is_none() {
+            let id = port.id.trim_start_matches(WASAPI).to_string();
+            if let Err(e) = blocking(move || pc::use_speaker(&id)).await.and_then(|r| r) {
+                log::warn!("cannot change the speaker: {e:#}");
+            }
+        }
+        if port.is_input || !self.config.is_pc {
+            self.store.change(|s| ports::choose(&mut s.ports, &port));
+        }
+        if self.config.is_pc && self.config.test_port.is_none() {
+            self.look_at_ports().await;
+        } else {
+            let choice = &self.store.saved.ports;
+            let ports = self.ports.choose_again(choice);
+            self.set_ports(ports).await;
+        }
+    }
+
+    /// PC apps that use the microphone of Windows hear the phone from now on.
+    async fn take_mic(&mut self) {
+        let Some(cable) = self.ports.cable_out.clone() else {
+            return;
+        };
+        self.mic_taken = true;
+        let cable = cable.trim_start_matches(WASAPI).to_string();
+        let before = match blocking(pc::default_mics).await.and_then(|r| r) {
+            Ok(before) => before,
+            Err(e) => return log::warn!("cannot read the microphone of Windows: {e:#}"),
+        };
+        if before.0 == cable && before.1 == cable {
+            return;
+        }
+        // first, so that it can be undone whatever happens
+        self.store.change(|s| s.mic_before = Some(before));
+        if let Err(e) = blocking(move || pc::use_mic(&cable)).await.and_then(|r| r) {
+            log::warn!("cannot change the microphone: {e:#}");
+        }
+    }
+
+    async fn give_mic_back(&mut self) {
+        self.mic_taken = false;
+        let before = self.store.saved.mic_before.clone();
+        if let (Some(before), Some(cable)) = (before, self.ports.cable_out.clone()) {
+            let cable = cable.trim_start_matches(WASAPI).to_string();
+            let done = blocking(move || pc::give_mic_back(&cable, &before)).await;
+            if let Err(e) = done.and_then(|r| r) {
+                log::warn!("cannot give the microphone back: {e:#}");
+            }
+        }
+        self.store.change(|s| s.mic_before = None);
+    }
+
+    /// Everything in Windows as it was before.
+    async fn leave_pc_alone(&mut self) {
+        self.sound_on().await;
+        self.give_mic_back().await;
+        self.fill_mic().await;
+    }
+
+    /// Play the PC's own microphone into the virtual one, when that is needed.
+    async fn fill_mic(&mut self) {
+        let wanted = self.ports.mic().filter(|_| {
+            self.mic_taken && !self.route.mic_on_phone && self.config.test_port.is_none()
+        });
+        let fits = match (&self.pc_mic, &wanted) {
+            (None, None) => true,
+            (Some(m), Some(port)) => m.port == *port && !m.sender.failed() && !m.running.failed(),
+            _ => false,
+        };
+        if fits {
+            return;
+        }
+        if let Some(old) = self.pc_mic.take() {
+            let _ = blocking(move || drop((old.sender, old.running))).await;
+        }
+        if let Some(port) = wanted {
+            match blocking(move || PcMic::start(port)).await.and_then(|r| r) {
+                Ok(mic) => self.pc_mic = Some(mic),
+                // it is tried again with the next tick
+                Err(e) => log::warn!("cannot use the PC's microphone: {e:#}"),
+            }
+        }
     }
 
     async fn run(
@@ -437,10 +635,11 @@ impl Actor {
                 message = next_message(&mut self.active) => Event::Message(message),
                 _ = tick.tick() => Event::Tick,
             };
+            let (start, kind) = (Instant::now(), event.name());
             match event {
                 Event::Command(Command::Quit(done)) => {
                     self.goodbye(true).await;
-                    self.sound_on().await;
+                    self.leave_pc_alone().await;
                     self.publish();
                     let _ = done.send(());
                     return;
@@ -449,8 +648,9 @@ impl Actor {
                 Event::Beacon(b, from) => self.beacon(b, from, &finder).await,
                 Event::Connected(result) => {
                     self.connecting = false;
-                    if let Ok(link) = result {
-                        self.greet(link).await;
+                    match result {
+                        Ok(link) => self.greet(link).await,
+                        Err(e) => log::warn!("cannot connect: {e:#}"),
                     }
                 }
                 Event::Accepted(link) => self.greet(link).await,
@@ -458,12 +658,16 @@ impl Actor {
                 Event::Message(None) => self.dropped().await,
                 Event::Tick => self.tick(&finder).await,
             }
+            if start.elapsed() > SLOW {
+                log::warn!("{kind} took {:.1?}", start.elapsed());
+            }
             self.publish();
         }
     }
 
     fn set(&mut self, link: LinkState) {
         if self.link != link {
+            log::info!("{:?} -> {link:?}", self.link);
             self.link = link;
             self.since = Instant::now();
         }
@@ -509,10 +713,18 @@ impl Actor {
             clean_voice: self.route.clean_voice,
             health: health.unwrap_or_default(),
             problem: self.problem.filter(|_| self.link == LinkState::Connected),
-            virtual_mic_ready: self.virtual_mic,
+            virtual_mic_ready: self.virtual_mic(),
             speaker_silent: saved.silenced.is_some(),
+            ports: self.ports.list.clone(),
+            peer_ports: self.peer_ports.clone(),
             address: self.address.clone(),
             theme: saved.theme.clone(),
+        };
+        let active = self.active.as_ref();
+        let playing = active.and_then(|a| a.playing.as_ref()?.open.as_ref());
+        *self.meters.lock().expect("nothing panics while holding it") = Meters {
+            sent: active.and_then(|a| Some(a.sending.as_ref()?.sender.peak.clone())),
+            heard: playing.map(|(_, stats)| stats.clone()),
         };
         self.state.send_if_modified(|old| {
             let changed = *old != state;
@@ -562,7 +774,7 @@ impl Actor {
         };
         self.connecting = true;
         let (to, me, events) = (seen.address, self.me.clone(), self.events.clone());
-        let hello = hello(&self.config, &self.me, self.virtual_mic);
+        let hello = hello(&self.config, &self.me);
         tokio::spawn(async move {
             let result = connect(to, key, &me, &hello).await;
             let _ = events.send(Event::Connected(result));
@@ -660,6 +872,7 @@ impl Actor {
                 trusted || self.link == LinkState::Idle || self.target.as_ref() == Some(&id)
             };
         if !welcome {
+            log::info!("a device was turned away");
             tokio::spawn(link.close());
             return;
         }
@@ -708,6 +921,7 @@ impl Actor {
     }
 
     fn leave(&mut self) {
+        self.peer_ports.clear();
         self.target = None;
         self.other = None;
         self.set(LinkState::Idle);
@@ -729,7 +943,6 @@ impl Actor {
     async fn command(&mut self, command: Command) {
         match command {
             Command::Open(id) => {
-                self.look_for_driver().await;
                 self.open(id);
             }
             Command::Ask(ip) => self.ask = vec![ip],
@@ -751,6 +964,21 @@ impl Actor {
                     ..self.route
                 })
                 .await
+            }
+            Command::UsePort(id) => {
+                if self.ports.list.iter().any(|p| p.id == id) {
+                    self.use_port(&id).await;
+                } else if let Some(active) = &mut self.active {
+                    if matches!(active.phase, Phase::Up) {
+                        let _ = active.link.send(&Control::UsePort(id)).await;
+                    }
+                }
+                self.sound().await;
+            }
+            Command::Ports(found) => {
+                let ports = ports::on_phone(found, &self.store.saved.ports);
+                self.set_ports(ports).await;
+                self.sound().await;
             }
             Command::Quality(quality) => {
                 let wish = Wish {
@@ -778,13 +1006,13 @@ impl Actor {
                 self.goodbye(false).await;
                 self.leave();
                 self.store.change(|s| s.last = None);
-                self.sound_on().await;
+                self.leave_pc_alone().await;
             }
             Command::Forget(id) => {
                 if self.other.as_ref().is_some_and(|o| o.id == id) {
                     self.goodbye(false).await;
                     self.leave();
-                    self.sound_on().await;
+                    self.leave_pc_alone().await;
                 }
                 if let Some(seen) = self.seen.get_mut(&id) {
                     seen.peer.paired = false;
@@ -837,6 +1065,10 @@ impl Actor {
                     active.playing = Some(Playing {
                         stream_id,
                         format,
+                        target: Target {
+                            port: None,
+                            call: false,
+                        },
                         open: None,
                         counted: (0, 0),
                     });
@@ -848,6 +1080,14 @@ impl Actor {
                 if active.playing.as_ref().map(|p| p.stream_id) == Some(stream_id) {
                     self.stop_playing().await;
                 }
+            }
+            Control::CapabilitiesChanged(caps) if up => {
+                self.peer_ports = caps.ports;
+                self.peer_ports.truncate(MAX_PORTS);
+            }
+            Control::UsePort(id) if up => {
+                self.use_port(&id).await;
+                self.sound().await;
             }
             Control::Stats { loss_pct, .. } if up => active.health.1 = health(loss_pct),
             Control::Bye => {
@@ -867,7 +1107,6 @@ impl Actor {
 
     /// Paired and connected.
     async fn up(&mut self) {
-        self.look_for_driver().await;
         let Some(active) = &mut self.active else {
             return;
         };
@@ -894,7 +1133,9 @@ impl Actor {
         self.wrong_code = false;
         self.route.muted = false;
         self.set(LinkState::Connected);
+        self.tell_ports().await;
         if self.config.is_pc {
+            self.look_at_ports().await;
             self.wish(self.route).await;
         }
     }
@@ -1019,7 +1260,6 @@ impl Actor {
         };
         let end = |on_phone| Endpoint {
             device: if on_phone { &phone } else { &main }.clone(),
-            port: None,
         };
         Some(Route {
             revision: self.revision,
@@ -1095,16 +1335,33 @@ impl Actor {
             } else {
                 r.quality
             };
-            let mic = Source::Device(Input::Mic(None));
+            let mic = Source::Device(Input::Mic(self.ports.mic()));
             (r.mic_on_phone && !r.muted).then(|| (if test { tone(400.0) } else { mic }, quality))
         }
     }
 
     /// Start, stop and repair streams until they match the route.
     async fn sound(&mut self) {
-        let wanted = self.wanted();
         let is_pc = self.config.is_pc;
         let test = self.config.test_port.is_some();
+        if is_pc {
+            let up = self.link == LinkState::Connected;
+            if up && self.route.mic_on_phone && !self.mic_taken && !test {
+                self.take_mic().await;
+            }
+            self.fill_mic().await;
+        }
+        let wanted = self.wanted();
+        let target = Target {
+            port: if is_pc {
+                Some(CABLE_IN.into())
+            } else {
+                self.ports.speaker()
+            },
+            call: self.ports.plays_like_a_call(),
+        };
+        let has_virtual_mic = self.virtual_mic();
+        let plays_into_cable = self.ports.plays_into_cable;
         let Some(active) = &mut self.active else {
             return;
         };
@@ -1113,15 +1370,13 @@ impl Actor {
         }
         // Windows does not follow a change of the default speaker while recording it
         let speaker = match &wanted {
-            Some((Source::Device(Input::System(_)), _)) => {
-                blocking(device::default_speaker).await.ok().flatten()
-            }
+            Some((Source::Device(Input::System(_)), _)) => blocking(|| device::default_port(false))
+                .await
+                .ok()
+                .flatten(),
             _ => None,
         };
-        let is_virtual = speaker
-            .as_ref()
-            .is_some_and(|(_, name)| name.contains("CABLE"));
-        let speaker = speaker.map(|(id, _)| id);
+        let now_silent = speaker.clone();
 
         let fits = match (&active.sending, &wanted) {
             (None, None) => true,
@@ -1146,7 +1401,7 @@ impl Actor {
         let mut problem = None;
         let again = now >= active.retry_at;
         if let (None, Some((source, quality))) = (&active.sending, wanted) {
-            if is_virtual {
+            if plays_into_cable && !test {
                 // recording this would send the phone its own microphone
                 problem = Some(Problem::SpeakerIsVirtualMic);
             } else if again {
@@ -1178,15 +1433,16 @@ impl Actor {
             }
         }
         if let Some(p) = &mut active.playing {
-            if p.open.as_ref().is_some_and(|(r, _)| r.failed()) {
+            if p.open.as_ref().is_some_and(|(r, _)| r.failed()) || p.target != target {
+                p.target = target;
                 let old = p.open.take();
                 let _ = blocking(move || drop(old)).await;
             }
-            if p.open.is_none() && is_pc && !self.virtual_mic {
+            if p.open.is_none() && is_pc && !has_virtual_mic {
                 problem = Some(Problem::VirtualMic);
             } else if p.open.is_none() && again {
-                let port = is_pc.then_some(VIRTUAL_MIC);
-                match play(&active.link, p.stream_id, p.format, port, test).await {
+                let target = p.target.clone();
+                match play(&active.link, p.stream_id, p.format, target, test).await {
                     Ok(open) => {
                         p.open = Some(open);
                         p.counted = (0, 0);
@@ -1207,25 +1463,31 @@ impl Actor {
         }
         let sends_pc_sound = is_pc && active.sending.is_some();
         self.problem = problem;
-        if sends_pc_sound && !self.silenced && !test {
+        // also when another speaker was chosen in the meantime
+        if sends_pc_sound && !test && self.silent != now_silent {
+            self.sound_on().await;
             self.sound_off().await;
+            self.silent = now_silent;
         }
+    }
+
+    fn virtual_mic(&self) -> bool {
+        self.ports.has_cable || self.config.test_port.is_some()
     }
 
     /// Make the PC's own speaker silent. It stays silent when the connection breaks: nobody
     /// should suddenly hear a private call.
     async fn sound_off(&mut self) {
-        self.silenced = true;
-        match blocking(silence::mute).await.and_then(|r| r) {
+        match blocking(pc::mute).await.and_then(|r| r) {
             Ok(id) => self.store.change(|s| s.silenced = id),
             Err(e) => log::warn!("cannot mute the speaker: {e:#}"),
         }
     }
 
     async fn sound_on(&mut self) {
-        self.silenced = false;
+        self.silent = None;
         if let Some(id) = self.store.saved.silenced.clone() {
-            if let Err(e) = blocking(move || silence::unmute(&id)).await.and_then(|r| r) {
+            if let Err(e) = blocking(move || pc::unmute(&id)).await.and_then(|r| r) {
                 log::warn!("cannot unmute the speaker: {e:#}");
             }
             self.store.change(|s| s.silenced = None);
@@ -1237,6 +1499,9 @@ impl Actor {
     async fn tick(&mut self, finder: &Finder) {
         self.seen.retain(|_, s| s.at.elapsed() < FORGET_NEARBY);
         self.address = own_address();
+        if self.looked_at.elapsed() > LOOK_AGAIN {
+            self.look_at_ports().await;
+        }
         if self.config.is_pc && self.active.is_none() {
             self.search(finder).await;
         }
@@ -1286,6 +1551,26 @@ impl Actor {
     }
 }
 
+impl PcMic {
+    fn start(port: String) -> Result<Self> {
+        // no network in between, so nothing has to be made smaller
+        let quality = Quality::Lossless;
+        let (mut sink, playout, _) = Playout::new(quality.format())?;
+        let running = device::play(Some(CABLE_IN), false, playout)?;
+        let source = Source::Device(Input::Mic(Some(port.clone())));
+        let sender = Sender::start(source, quality, 1, move |packet| {
+            if let Some(p) = AudioPacket::decode(packet) {
+                sink.push(p, Instant::now());
+            }
+        })?;
+        Ok(Self {
+            port,
+            sender,
+            running,
+        })
+    }
+}
+
 fn own_address() -> String {
     finder::own_address().map_or(String::new(), |a| a.to_string())
 }
@@ -1302,7 +1587,7 @@ async fn play(
     link: &Link,
     stream_id: u8,
     format: StreamFormat,
-    port: Option<&'static str>,
+    target: Target,
     test: bool,
 ) -> Result<(Running, Arc<Stats>)> {
     let (playout, stats) = receive_audio(link, stream_id, format)?;
@@ -1310,7 +1595,7 @@ async fn play(
         if test {
             Ok(testing::play_silently(playout))
         } else {
-            device::play(port, playout)
+            device::play(target.port.as_deref(), target.call, playout)
         }
     })
     .await?

@@ -69,6 +69,33 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
+          const SectionTitle('In the background'),
+          Panel(
+            children: [
+              if (onPc) ...[
+                SwitchListTile(
+                  title: Text('Start with Windows', style: context.text.titleMedium),
+                  subtitle: Text(
+                    'Waits next to the clock and connects to your phone by itself.',
+                    style: context.text.bodyMedium,
+                  ),
+                  value: s.startsWithWindows,
+                  onChanged: s.setStartsWithWindows,
+                ),
+                const SetuRow(
+                  title: 'Mute from anywhere',
+                  detail: 'Press Ctrl + Alt + M while the phone is the microphone',
+                ),
+              ] else
+                SetuRow(
+                  title: 'Keep sound running',
+                  detail: s.runsFreely
+                      ? 'This phone will not stop SoundSetu to save battery'
+                      : 'This phone may stop SoundSetu to save battery. Tap to allow it to run.',
+                  onTap: s.runsFreely ? null : s.askToRunFreely,
+                ),
+            ],
+          ),
           const SectionTitle('Appearance'),
           ValueListenableBuilder(
             valueListenable: themeMode,

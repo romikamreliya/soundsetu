@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 use soundsetu_net::Identity;
 use soundsetu_protocol::Quality;
 
+use crate::ports::Choice;
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Trusted {
     /// Fingerprint of the device's certificate.
@@ -34,6 +36,12 @@ pub struct Saved {
     pub theme: String,
     /// The PC speaker that SoundSetu made silent. Still here after a crash.
     pub silenced: Option<String>,
+    /// Microphone and speaker of this device that the user chose.
+    #[serde(default)]
+    pub ports: Choice,
+    /// The microphones Windows used before SoundSetu took their place. Still here after a crash.
+    #[serde(default)]
+    pub mic_before: Option<(String, String)>,
 }
 
 pub struct Store {
@@ -97,6 +105,8 @@ impl Saved {
             clean_voice: true,
             theme: String::new(),
             silenced: None,
+            ports: Choice::default(),
+            mic_before: None,
         })
     }
 

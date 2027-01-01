@@ -6,6 +6,7 @@ namespace {
 
 constexpr UINT kTrayMessage = WM_APP + 1;
 constexpr UINT_PTR kTimer = 1;
+constexpr int kMuteShortcut = 1;
 constexpr UINT kOpen = 1;
 constexpr UINT kMute = 2;
 constexpr UINT kDisconnect = 3;
@@ -74,6 +75,7 @@ void Tray::Remove() {
     return;
   }
   KillTimer(window_, kTimer);
+  UseShortcut(false);
   NOTIFYICONDATAW data;
   Fill(&data);
   Shell_NotifyIconW(NIM_DELETE, &data);
@@ -85,6 +87,8 @@ void Tray::Update() {
   if (status == shown_) {
     return;
   }
+  // other apps get the keys back when there is nothing to mute
+  UseShortcut(status % 8 == kConnected && (status & kMicOnPhone));
   const bool now_lost = status % 8 == kLost && shown_ % 8 != kLost;
   shown_ = status;
   const wchar_t* text = L"SoundSetu: not connected";
@@ -104,6 +108,17 @@ void Tray::Update() {
   Shell_NotifyIconW(NIM_MODIFY, &data);
   if (now_lost && !IsWindowVisible(window_)) {
     Tell(L"Connection lost", L"No sound is being sent. Click to see why.");
+  }
+}
+
+void Tray::UseShortcut(bool on) {
+  if (on && !shortcut_) {
+    // fails when another app has it; the button and the menu still work
+    shortcut_ = RegisterHotKey(window_, kMuteShortcut,
+                               MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 'M');
+  } else if (!on && shortcut_) {
+    UnregisterHotKey(window_, kMuteShortcut);
+    shortcut_ = false;
   }
 }
 
@@ -180,6 +195,15 @@ bool Tray::HandleMessage(UINT message, WPARAM wparam, LPARAM lparam) {
         ShowMenu();
       }
       return true;
+    case WM_HOTKEY: {
+      const bool was_muted = Status() & kMuted;
+      Command(1);
+      if (GetForegroundWindow() != window_) {
+        Tell(was_muted ? L"Microphone is on" : L"Microphone is muted",
+             L"Ctrl + Alt + M changes it");
+      }
+      return true;
+    }
     case WM_TIMER:
       if (wparam != kTimer) {
         return false;

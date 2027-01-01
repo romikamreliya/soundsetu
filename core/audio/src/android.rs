@@ -1,7 +1,7 @@
 //! Android's AAudio, used directly.
 
 use std::{
-    ffi::c_void,
+    ffi::{c_void, CStr},
     sync::{
         atomic::{AtomicBool, Ordering::Relaxed},
         Arc, Mutex,
@@ -73,10 +73,12 @@ fn check(result: i32, what: &str) -> Result<()> {
     Ok(())
 }
 
+/// `voice` is for the echo removal of a microphone, and for a speaker that plays like a call.
 fn open(
     port: Option<&str>,
     channels: i32,
-    voice_mic: Option<bool>,
+    is_mic: bool,
+    voice: bool,
     on_block: OnBlock,
 ) -> Result<Running> {
     // ports are named like "aaudio:12"
@@ -98,7 +100,7 @@ fn open(
             drop(Box::from_raw(callbacks));
             bail!("no audio system: AAudio error {made}");
         }
-        let direction = if voice_mic.is_some() {
+        let direction = if is_mic {
             ffi::AAUDIO_DIRECTION_INPUT
         } else {
             ffi::AAUDIO_DIRECTION_OUTPUT
@@ -110,8 +112,18 @@ fn open(
         ffi::AAudioStreamBuilder_setFormat(builder, ffi::AAUDIO_FORMAT_PCM_FLOAT as _);
         let fast = ffi::AAUDIO_PERFORMANCE_MODE_LOW_LATENCY;
         ffi::AAudioStreamBuilder_setPerformanceMode(builder, fast as _);
-        if voice_mic == Some(true) {
-            remove_echo(builder);
+        if voice && is_mic {
+            set(
+                builder,
+                c"AAudioStreamBuilder_setInputPreset",
+                ffi::AAUDIO_INPUT_PRESET_VOICE_COMMUNICATION as i32,
+            );
+        } else if voice {
+            set(
+                builder,
+                c"AAudioStreamBuilder_setUsage",
+                ffi::AAUDIO_USAGE_VOICE_COMMUNICATION as i32,
+            );
         }
         ffi::AAudioStreamBuilder_setDataCallback(builder, Some(on_data), callbacks.cast());
         ffi::AAudioStreamBuilder_setErrorCallback(builder, Some(on_error), callbacks.cast());
@@ -123,7 +135,7 @@ fn open(
             bail!("open the audio device: AAudio error {opened}");
         }
         let owner = Stream { stream, callbacks };
-        if voice_mic.is_none() {
+        if !is_mic {
             // two bursts is the usual start for low delay; `play` adds more when it stutters
             let burst = ffi::AAudioStream_getFramesPerBurst(stream);
             ffi::AAudioStream_setBufferSizeInFrames(stream, burst * 2);
@@ -139,22 +151,18 @@ fn open(
     }
 }
 
-/// Use the phone's own echo and noise removal. The function is missing before Android 9, so it
-/// is looked up instead of linked.
+/// Call one of AAudio's functions that are missing before Android 9. So they are looked up instead
+/// of linked.
 ///
 /// # Safety
-/// `builder` must be a valid stream builder.
-unsafe fn remove_echo(builder: *mut ffi::AAudioStreamBuilder) {
-    type SetPreset = unsafe extern "C" fn(*mut ffi::AAudioStreamBuilder, i32);
-    // SAFETY: the name is a C string, and the type matches the documented function.
+/// `builder` must be a valid stream builder, and the function must take it and a number.
+unsafe fn set(builder: *mut ffi::AAudioStreamBuilder, function: &CStr, value: i32) {
+    type Set = unsafe extern "C" fn(*mut ffi::AAudioStreamBuilder, i32);
+    // SAFETY: the caller promises that the type is right.
     unsafe {
-        let found = libc::dlsym(
-            libc::RTLD_DEFAULT,
-            c"AAudioStreamBuilder_setInputPreset".as_ptr(),
-        );
+        let found = libc::dlsym(libc::RTLD_DEFAULT, function.as_ptr());
         if !found.is_null() {
-            let set_preset = std::mem::transmute::<*mut c_void, SetPreset>(found);
-            set_preset(builder, ffi::AAUDIO_INPUT_PRESET_VOICE_COMMUNICATION as i32);
+            std::mem::transmute::<*mut c_void, Set>(found)(builder, value);
         }
     }
 }
@@ -177,11 +185,11 @@ pub fn capture(
         }
         wake();
     };
-    let running = open(port.as_deref(), 1, Some(voice), Box::new(on_block))?;
+    let running = open(port.as_deref(), 1, true, voice, Box::new(on_block))?;
     Ok((running, rx, SAMPLE_RATE))
 }
 
-pub fn play(port: Option<&str>, mut playout: Playout) -> Result<Running> {
+pub fn play(port: Option<&str>, call: bool, mut playout: Playout) -> Result<Running> {
     let mut stutters = 0;
     let on_block = move |stream, data: *mut c_void, frames| {
         // SAFETY: AAudio gives room for `frames` stereo float samples during the callback.
@@ -198,5 +206,5 @@ pub fn play(port: Option<&str>, mut playout: Playout) -> Result<Running> {
             }
         }
     };
-    open(port, 2, None, Box::new(on_block))
+    open(port, 2, false, call, Box::new(on_block))
 }

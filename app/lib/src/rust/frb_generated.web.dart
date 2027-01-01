@@ -30,6 +30,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  AudioPort dco_decode_audio_port(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
 
   @protected
@@ -42,6 +45,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Quality dco_decode_box_autoadd_quality(dynamic raw);
 
   @protected
+  double dco_decode_f_32(dynamic raw);
+
+  @protected
   Health dco_decode_health(dynamic raw);
 
   @protected
@@ -49,6 +55,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LinkState dco_decode_link_state(dynamic raw);
+
+  @protected
+  List<AudioPort> dco_decode_list_audio_port(dynamic raw);
 
   @protected
   List<Peer> dco_decode_list_peer(dynamic raw);
@@ -81,6 +90,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Quality dco_decode_quality(dynamic raw);
 
   @protected
+  (double, double) dco_decode_record_f_32_f_32(dynamic raw);
+
+  @protected
   State dco_decode_state(dynamic raw);
 
   @protected
@@ -101,6 +113,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
+  AudioPort sse_decode_audio_port(SseDeserializer deserializer);
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
@@ -113,6 +128,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Quality sse_decode_box_autoadd_quality(SseDeserializer deserializer);
 
   @protected
+  double sse_decode_f_32(SseDeserializer deserializer);
+
+  @protected
   Health sse_decode_health(SseDeserializer deserializer);
 
   @protected
@@ -120,6 +138,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LinkState sse_decode_link_state(SseDeserializer deserializer);
+
+  @protected
+  List<AudioPort> sse_decode_list_audio_port(SseDeserializer deserializer);
 
   @protected
   List<Peer> sse_decode_list_peer(SseDeserializer deserializer);
@@ -152,6 +173,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Quality sse_decode_quality(SseDeserializer deserializer);
 
   @protected
+  (double, double) sse_decode_record_f_32_f_32(SseDeserializer deserializer);
+
+  @protected
   State sse_decode_state(SseDeserializer deserializer);
 
   @protected
@@ -176,6 +200,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
+  void sse_encode_audio_port(AudioPort self, SseSerializer serializer);
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
@@ -188,6 +215,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_quality(Quality self, SseSerializer serializer);
 
   @protected
+  void sse_encode_f_32(double self, SseSerializer serializer);
+
+  @protected
   void sse_encode_health(Health self, SseSerializer serializer);
 
   @protected
@@ -195,6 +225,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_link_state(LinkState self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_audio_port(
+    List<AudioPort> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_peer(List<Peer> self, SseSerializer serializer);
@@ -234,6 +270,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_quality(Quality self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_record_f_32_f_32(
+    (double, double) self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_state(State self, SseSerializer serializer);

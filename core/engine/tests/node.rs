@@ -7,6 +7,7 @@ use std::{
 };
 
 use soundsetu_engine::node::{Command, Config, LinkState, LostReason, Node, State};
+use soundsetu_engine::AudioPort;
 use tokio::{runtime::Runtime, sync::oneshot};
 
 struct Device {
@@ -246,4 +247,58 @@ fn a_first_pairing_still_works_after_the_pc_was_away() {
     phone.node.send(Command::EnterCode(code));
     pc.connected();
     phone.connected();
+}
+
+#[test]
+fn the_pc_chooses_between_the_microphones_of_the_phone() {
+    let (dir, port) = (dir("ports"), free_port());
+    let (pc, phone) = pair(&dir, port);
+    let mic = |id: &str, n| {
+        let port = AudioPort {
+            id: id.into(),
+            name: id.into(),
+            is_input: true,
+            bluetooth: id == "headset",
+            chosen: false,
+        };
+        (port, n)
+    };
+    let chosen = |ports: &[AudioPort]| ports.iter().find(|p| p.chosen).map(|p| p.id.clone());
+    let all = vec![mic("bottom", 20), mic("headset", 31)];
+    phone.node.send(Command::Ports(all.clone()));
+    let seen = pc.wait("the list", 3, |s| s.peer_ports.len() == 3);
+    assert_eq!(chosen(&seen.peer_ports).as_deref(), Some("auto-mic"));
+
+    pc.node.send(Command::UsePort("headset".into()));
+    for (d, own) in [(&pc, false), (&phone, true)] {
+        d.wait("the headset", 3, |s| {
+            let ports = if own { &s.ports } else { &s.peer_ports };
+            chosen(ports).as_deref() == Some("headset")
+        });
+    }
+
+    // unplugged, and back with another number
+    phone.node.send(Command::Ports(all[..1].to_vec()));
+    pc.wait("automatic", 3, |s| {
+        chosen(&s.peer_ports).as_deref() == Some("auto-mic")
+    });
+    phone
+        .node
+        .send(Command::Ports(vec![mic("bottom", 20), mic("headset", 52)]));
+    pc.wait("the headset again", 3, |s| {
+        chosen(&s.peer_ports).as_deref() == Some("headset")
+    });
+
+    // both sides can show how loud it is
+    for d in [&pc, &phone] {
+        d.node.levels();
+        std::thread::sleep(Duration::from_millis(500));
+        let (sent, heard) = d.node.levels();
+        assert!(sent > 0.05 && heard > 0.05, "{sent} {heard}");
+    }
+    phone.node.send(Command::Disconnect);
+    pc.wait("closed", 3, |s| s.link == LinkState::Lost);
+    std::thread::sleep(Duration::from_millis(700));
+    pc.node.levels();
+    assert_eq!(pc.node.levels(), (0.0, 0.0));
 }

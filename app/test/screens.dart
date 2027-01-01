@@ -62,7 +62,15 @@ final screens = <String, Widget Function()>{
   'home-speaker-only': () => _home((s) => s.setMode(AudioMode.speakerOnly)),
   'choose-mic': () => Scaffold(body: PortSheet(session: _s, mic: true)),
   'mic-driver': () => const Scaffold(body: MicDriverDialog()),
+  'choose-mic-none-on-the-pc': () => Scaffold(
+    body: PortSheet(
+      session: Session.sample()
+        ..pc = const Device('My PC', DeviceKind.pc, [AudioPort('Realtek speakers')]),
+      mic: true,
+    ),
+  ),
   'settings': () => SettingsScreen(session: _s),
+  'settings-phone': () => SettingsScreen(session: Session.sample(thisIs: DeviceKind.phone)),
 };
 
 Future<void> loadFonts() async {

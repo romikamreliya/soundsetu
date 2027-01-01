@@ -19,6 +19,17 @@ Future<void> start({
 }) =>
     RustLib.instance.api.crateApiEngineStart(dir: dir, name: name, isPc: isPc);
 
+/// How loud the sound is, 0 to 1: what this device sends, and what it hears. Each call starts
+/// again, so only one place may ask.
+(double, double) levels() => RustLib.instance.api.crateApiEngineLevels();
+
+/// Always false except on Windows.
+bool startsWithWindows() =>
+    RustLib.instance.api.crateApiEngineStartsWithWindows();
+
+void startWithWindows({required bool enabled}) =>
+    RustLib.instance.api.crateApiEngineStartWithWindows(enabled: enabled);
+
 /// The state now, and every change after it.
 Stream<State> states() => RustLib.instance.api.crateApiEngineStates();
 
@@ -41,6 +52,10 @@ void setRoute({required bool micOnPhone, required bool speakerOnPhone}) =>
 void setMuted({required bool muted}) =>
     RustLib.instance.api.crateApiEngineSetMuted(muted: muted);
 
+/// Use this microphone or speaker, of this device or the connected one.
+void usePort({required String id}) =>
+    RustLib.instance.api.crateApiEngineUsePort(id: id);
+
 void setQuality({required Quality quality}) =>
     RustLib.instance.api.crateApiEngineSetQuality(quality: quality);
 
@@ -56,6 +71,41 @@ void forget({required String id}) =>
 
 void setTheme({required String theme}) =>
     RustLib.instance.api.crateApiEngineSetTheme(theme: theme);
+
+class AudioPort {
+  final String id;
+  final String name;
+  final bool isInput;
+  final bool bluetooth;
+  final bool chosen;
+
+  const AudioPort({
+    required this.id,
+    required this.name,
+    required this.isInput,
+    required this.bluetooth,
+    required this.chosen,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      isInput.hashCode ^
+      bluetooth.hashCode ^
+      chosen.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AudioPort &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          isInput == other.isInput &&
+          bluetooth == other.bluetooth &&
+          chosen == other.chosen;
+}
 
 enum Health { good, fair, poor }
 
@@ -118,6 +168,8 @@ class State {
   final Problem? problem;
   final bool virtualMicReady;
   final bool speakerSilent;
+  final List<AudioPort> ports;
+  final List<AudioPort> peerPorts;
   final String address;
   final String theme;
 
@@ -137,6 +189,8 @@ class State {
     this.problem,
     required this.virtualMicReady,
     required this.speakerSilent,
+    required this.ports,
+    required this.peerPorts,
     required this.address,
     required this.theme,
   });
@@ -158,6 +212,8 @@ class State {
       problem.hashCode ^
       virtualMicReady.hashCode ^
       speakerSilent.hashCode ^
+      ports.hashCode ^
+      peerPorts.hashCode ^
       address.hashCode ^
       theme.hashCode;
 
@@ -181,6 +237,8 @@ class State {
           problem == other.problem &&
           virtualMicReady == other.virtualMicReady &&
           speakerSilent == other.speakerSilent &&
+          ports == other.ports &&
+          peerPorts == other.peerPorts &&
           address == other.address &&
           theme == other.theme;
 }

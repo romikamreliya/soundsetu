@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -6,8 +7,17 @@ import '../session.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
 
+/// From a sample between 0 and 1 to the height of the bars. Ears hear steps of loudness, not
+/// samples: -50 dB is the silence of a room, -6 dB is loud.
+double barHeight(double sample) {
+  if (sample <= 0) return 0;
+  final dB = 20 * math.log(sample) / math.ln10;
+  return ((dB + 50) / 44).clamp(0, 1);
+}
+
 /// The two devices with a bridge between them. It answers one question at a glance:
-/// which device is the microphone and which one is the speaker.
+/// which device is the microphone and which one is the speaker. The bars move only with the sound
+/// that really goes from one device to the other.
 class BridgePanel extends StatefulWidget {
   const BridgePanel({super.key, required this.session});
   final Session session;
@@ -17,15 +27,42 @@ class BridgePanel extends StatefulWidget {
 }
 
 class _BridgePanelState extends State<BridgePanel> with SingleTickerProviderStateMixin {
-  late final _clock = AnimationController(vsync: this, duration: const Duration(seconds: 4));
+  /// Runs only while there is something to hear.
+  late final _clock = AnimationController(vsync: this, duration: const Duration(seconds: 4))
+    ..addListener(_follow);
+  late final _app = AppLifecycleListener(onShow: _sync, onHide: _stop);
+  Timer? _listen;
+
+  /// Height of the bars, 0 to 1: what was heard last, and what is drawn on the way there.
+  double _heard = 0, _shown = 0;
 
   Session get s => widget.session;
   bool get _live => s.link == LinkState.connected && s.mode != null;
+  bool get _still => MediaQuery.disableAnimationsOf(context);
 
   void _sync() {
-    final move = _live && !MediaQuery.disableAnimationsOf(context);
-    if (move && !_clock.isAnimating) _clock.repeat();
-    if (!move && _clock.isAnimating) _clock.stop();
+    if (!_live || _still) return _stop();
+    _app; // from now on
+    _listen ??= Timer.periodic(const Duration(milliseconds: 50), (_) {
+      _heard = barHeight(s.level());
+      if (_heard > 0 && !_clock.isAnimating) _clock.repeat();
+    });
+  }
+
+  void _stop() {
+    _listen?.cancel();
+    _listen = null;
+    _clock.stop();
+    _heard = _shown = 0;
+  }
+
+  /// Up at once, down slowly, like the meter of a mixer.
+  void _follow() {
+    _shown += (_heard - _shown) * (_heard > _shown ? .5 : .12);
+    if (_heard == 0 && _shown < .01) {
+      _shown = 0;
+      _clock.stop();
+    }
   }
 
   @override
@@ -42,6 +79,8 @@ class _BridgePanelState extends State<BridgePanel> with SingleTickerProviderStat
 
   @override
   void dispose() {
+    _stop();
+    _app.dispose();
     _clock.dispose();
     super.dispose();
   }
@@ -91,6 +130,7 @@ class _BridgePanelState extends State<BridgePanel> with SingleTickerProviderStat
                         builder: (_, _) => CustomPaint(
                           painter: _BridgePainter(
                             time: _clock.value,
+                            sound: _still ? 1 : _shown,
                             live: _live,
                             pcActive: _live && (!s.mic.onPhone || !s.speaker.onPhone),
                             phoneActive: _live && (s.mic.onPhone || s.speaker.onPhone),
@@ -212,12 +252,13 @@ class _Role extends StatelessWidget {
 class _BridgePainter extends CustomPainter {
   _BridgePainter({
     required this.time,
+    required this.sound,
     required this.live,
     required this.pcActive,
     required this.phoneActive,
   });
 
-  final double time;
+  final double time, sound;
   final bool live, pcActive, phoneActive;
 
   static const _bars = [.30, .52, .38, .72, 1.0, .64, .86, .44, .28];
@@ -269,7 +310,7 @@ class _BridgePainter extends CustomPainter {
     final maxH = h * .56;
     for (var i = 0; i < _bars.length; i++) {
       final wave = .72 + .28 * math.sin(2 * math.pi * (time * (2 + i % 3) + i * .37));
-      final v = live ? _bars[i] * wave : 0.0;
+      final v = live ? _bars[i] * wave * sound : 0.0;
       final bh = math.max(barW, maxH * v);
       final x = left + padW / 2 + w * .03 + step * (i + .5);
       canvas.drawRRect(
@@ -285,6 +326,7 @@ class _BridgePainter extends CustomPainter {
   @override
   bool shouldRepaint(_BridgePainter old) =>
       old.time != time ||
+      old.sound != sound ||
       old.live != live ||
       old.pcActive != pcActive ||
       old.phoneActive != phoneActive;

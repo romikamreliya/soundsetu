@@ -198,7 +198,7 @@ async fn receive(
         }
         ("speaker", name) => {
             let name = (!name.is_empty()).then(|| name.to_string());
-            let open = move || device::play(name.as_deref(), playout);
+            let open = move || device::play(name.as_deref(), false, playout);
             Some(tokio::task::spawn_blocking(open).await??)
         }
         _ => bail!("unknown output {to}"),
@@ -216,7 +216,7 @@ async fn receive(
                 }
                 let s = stats.get();
                 // -96 dB is complete silence, normal speech is about -30 to -10
-                let level = 20.0 * stats.take_peak().max(1.6e-5).log10();
+                let level = 20.0 * stats.peak.take().max(1.6e-5).log10();
                 println!(
                     "{:>5} s  level {:>3.0} dB  packets {}  lost {}  invented {} (+{})  restarts {}  \
                      buffer {:.1} ms  speed {:+.0} ppm  round trip {:.1} ms",

@@ -89,6 +89,21 @@ impl PacketSink {
     }
 }
 
+/// The loudest sample since somebody looked. For level meters.
+#[derive(Default)]
+pub struct Peak(AtomicU32);
+
+impl Peak {
+    pub fn add(&self, sample: f32) {
+        self.0.fetch_max((sample * 32768.0) as u32, Relaxed);
+    }
+
+    /// 0 to 1, and start again.
+    pub fn take(&self) -> f32 {
+        (self.0.swap(0, Relaxed) as f32 / 32768.0).min(1.0)
+    }
+}
+
 /// Live numbers, readable from any thread.
 #[derive(Default)]
 pub struct Stats {
@@ -98,7 +113,8 @@ pub struct Stats {
     restarts: AtomicU32,
     buffer_us: AtomicU32,
     speed: AtomicU32,
-    peak: AtomicU32,
+    /// What was played.
+    pub peak: Peak,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -118,11 +134,6 @@ pub struct Snapshot {
 }
 
 impl Stats {
-    /// Loudest sample since the last call, 0 to 1. For level meters.
-    pub fn take_peak(&self) -> f32 {
-        self.peak.swap(0, Relaxed) as f32 / 32768.0
-    }
-
     pub fn get(&self) -> Snapshot {
         Snapshot {
             received: self.received.load(Relaxed),
@@ -290,8 +301,7 @@ impl Playout {
             peak = peak.max(sample[0].abs()).max(sample[1].abs());
             *frame = sample.map(|s| s * self.volume);
         }
-        let peak = (peak * 32768.0) as u32;
-        self.source.stats.peak.fetch_max(peak, Relaxed);
+        self.source.stats.peak.add(peak);
         self.clock += frames;
     }
 }

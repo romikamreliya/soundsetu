@@ -1,0 +1,99 @@
+package io.github.romikamreliya.soundsetu
+
+import android.content.Context
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Build
+
+/** Tells the Rust engine which microphones and speakers this phone has, now and when it changes. */
+object AudioPorts {
+    // `app/rust/src/native.rs`
+    @JvmStatic private external fun tell(ports: String)
+
+    init {
+        System.loadLibrary("rust_lib_soundsetu")
+    }
+
+    private var audio: AudioManager? = null
+    private var headsetMic = false
+
+    private val changes = object : AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>?) = look()
+        override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>?) = look()
+    }
+
+    fun watch(context: Context) {
+        if (audio != null) return
+        audio = context.applicationContext.getSystemService(AudioManager::class.java)
+        // this also calls `look` for everything that is there already
+        audio?.registerAudioDeviceCallback(changes, null)
+    }
+
+    private fun look() {
+        val all = audio?.getDevices(AudioManager.GET_DEVICES_ALL) ?: return
+        val lines = all.mapNotNull { d ->
+            val (id, name) = about(d) ?: return@mapNotNull null
+            val way = if (d.isSource) "in" else "out"
+            val kind = if (d.type in BLUETOOTH) "bluetooth" else ""
+            way + id to listOf(d.id, way, kind, "$way:$id", name).joinToString("\t")
+        }
+        tell(lines.distinctBy { it.first }.joinToString("\n") { it.second })
+    }
+
+    /** A name for the user, and an id that stays the same when the device is plugged in again. */
+    private fun about(d: AudioDeviceInfo): Pair<String, String>? {
+        val product = d.productName.toString().replace(Regex("\\s+"), " ").trim()
+        return when (d.type) {
+            AudioDeviceInfo.TYPE_BUILTIN_MIC -> {
+                val place = if (Build.VERSION.SDK_INT >= 28) d.address else ""
+                if (place == "back") "back" to "Back microphone" else "phone" to "Phone microphone"
+            }
+            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "phone" to "Phone speaker"
+            AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "ear" to "Phone earpiece"
+            AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            -> "wired" to "Wired headset"
+            AudioDeviceInfo.TYPE_USB_DEVICE,
+            AudioDeviceInfo.TYPE_USB_HEADSET,
+            AudioDeviceInfo.TYPE_USB_ACCESSORY,
+            -> "usb:$product" to product.ifEmpty { "USB audio" }
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            AudioDeviceInfo.TYPE_HEARING_AID,
+            TYPE_BLE_HEADSET,
+            TYPE_BLE_SPEAKER,
+            -> "bluetooth:$product" to product.ifEmpty { "Bluetooth" }
+            // as a speaker it is the same headset again, in the quality of phone calls
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO ->
+                if (d.isSource) "bluetooth:$product" to product.ifEmpty { "Bluetooth" } else null
+            else -> null
+        }
+    }
+
+    /** Turn the microphone of a Bluetooth headset on or off. Android does not do it by itself. */
+    fun useHeadsetMic(on: Boolean) {
+        val audio = audio ?: return
+        if (on == headsetMic) return
+        headsetMic = on
+        audio.mode = if (on) AudioManager.MODE_IN_COMMUNICATION else AudioManager.MODE_NORMAL
+        if (Build.VERSION.SDK_INT >= 31) {
+            val headset = audio.availableCommunicationDevices.find { it.type in BLUETOOTH }
+            if (on && headset != null) audio.setCommunicationDevice(headset)
+            else audio.clearCommunicationDevice()
+        } else {
+            @Suppress("DEPRECATION")
+            if (on) audio.startBluetoothSco() else audio.stopBluetoothSco()
+        }
+    }
+
+    // `AudioDeviceInfo` has these names since Android 12
+    private const val TYPE_BLE_HEADSET = 26
+    private const val TYPE_BLE_SPEAKER = 27
+    private val BLUETOOTH = setOf(
+        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+        AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+        AudioDeviceInfo.TYPE_HEARING_AID,
+        TYPE_BLE_HEADSET,
+        TYPE_BLE_SPEAKER,
+    )
+}

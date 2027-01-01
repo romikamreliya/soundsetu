@@ -32,3 +32,5 @@ mane lage 6e apde ama vertion pan pan add kariye to saru rese taru shu kevu 6e. 
 
 
 avo case pan manaj kar jene koy device ma 2 to 3 speaker or mic hoy to kayu use karvu aa. aa tu tari rite detail ma joy ne kari deje ne.
+
+git no repo me public rakho 6e to avu kari deje ne koy user direct main ma commit na kari shake te PR kari ne hu approve karu toj merge kari shake avu kari deje ne.
