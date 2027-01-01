@@ -11,7 +11,7 @@ use std::{
     any::Any,
     sync::{
         atomic::{AtomicBool, Ordering::Relaxed},
-        Arc,
+        Arc, Mutex,
     },
     time::Instant,
 };
@@ -37,7 +37,8 @@ pub enum Input {
 
 /// An open device. Dropping it stops the sound.
 pub struct Running {
-    _stream: Box<dyn Any + Send>,
+    /// Never locked: it only lets other threads hold a reference to this.
+    _stream: Mutex<Box<dyn Any + Send>>,
     failed: Arc<AtomicBool>,
 }
 
@@ -46,6 +47,13 @@ impl Running {
     pub fn failed(&self) -> bool {
         self.failed.load(Relaxed)
     }
+}
+
+/// Id and name of the speaker the user chose in the OS.
+pub fn default_speaker() -> Option<(String, String)> {
+    let device = cpal::default_host().default_output_device()?;
+    let name = device.description().ok()?.name().to_string();
+    Some((device.id().ok()?.to_string(), name))
 }
 
 pub fn ports() -> Result<Vec<AudioPort>> {
@@ -70,6 +78,16 @@ pub fn ports() -> Result<Vec<AudioPort>> {
         }
     }
     Ok(ports)
+}
+
+impl Running {
+    /// For `testing`.
+    pub(crate) fn from_parts(stream: Box<dyn Any + Send>, failed: Arc<AtomicBool>) -> Self {
+        Self {
+            _stream: Mutex::new(stream),
+            failed,
+        }
+    }
 }
 
 /// Find a device by its id, or by part of its name.
@@ -159,7 +177,7 @@ pub fn capture(
     let stream = build(&device, &config, rate, tx, Box::new(wake), &failed)?;
     stream.play().context("start recording")?;
     let running = Running {
-        _stream: Box::new(stream),
+        _stream: Mutex::new(Box::new(stream)),
         failed,
     };
     Ok((running, rx, rate))
@@ -241,7 +259,7 @@ pub fn play(port: Option<&str>, playout: Playout) -> Result<Running> {
         .context("open the speaker")?;
     stream.play().context("start playing")?;
     Ok(Running {
-        _stream: Box::new(stream),
+        _stream: Mutex::new(Box::new(stream)),
         failed,
     })
 }

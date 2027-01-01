@@ -3,6 +3,7 @@
 #include <windows.h>
 
 #include "flutter_window.h"
+#include "tray.h"
 #include "utils.h"
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
@@ -11,6 +12,17 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // new console when running with a debugger.
   if (!::AttachConsole(ATTACH_PARENT_PROCESS) && ::IsDebuggerPresent()) {
     CreateAndAttachConsole();
+  }
+
+  // A second start shows the window of the first one.
+  ::CreateMutexW(nullptr, FALSE, L"Local\\SoundSetu.SingleInstance");
+  if (::GetLastError() == ERROR_ALREADY_EXISTS) {
+    HWND first = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"SoundSetu");
+    if (first) {
+      ::AllowSetForegroundWindow(ASFW_ANY);
+      ::PostMessageW(first, Tray::kShowMessage, 0, 0);
+    }
+    return EXIT_SUCCESS;
   }
 
   // Initialize COM, so that it is available for use in the library and/or

@@ -1,5 +1,11 @@
 //! SoundSetu engine: everything behind the UI.
 
+pub mod finder;
+pub mod node;
+pub mod pairing;
+mod silence;
+pub mod store;
+
 use std::time::Instant;
 
 use anyhow::{bail, Result};
@@ -9,7 +15,7 @@ pub use soundsetu_audio::{
     sender::{Sender, Source},
     testing, urgent_thread,
 };
-pub use soundsetu_net::{connect, AudioLink, Fingerprint, Link, Listener};
+pub use soundsetu_net::{connect, AudioLink, Fingerprint, Identity, Link, Listener};
 pub use soundsetu_protocol::{
     AudioPacket, AudioPort, Capabilities, Codec, Control, DeviceId, Quality, StreamFormat,
     PROTOCOL_VERSION, SAMPLE_RATE,

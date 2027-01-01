@@ -106,6 +106,10 @@ pub struct Route {
     pub input: Endpoint,
     pub output: Endpoint,
     pub quality: Quality,
+    /// The microphone sends nothing.
+    pub muted: bool,
+    /// Remove echo and noise from the microphone, where the device can.
+    pub clean_voice: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -134,6 +138,15 @@ pub enum Control {
         #[serde(default)]
         caps: Capabilities,
     },
+    /// The first message after `Hello`: whether the sender was paired with the receiver before.
+    /// Unless both say yes, pairing follows.
+    Trust(bool),
+    /// SPAKE2 message of the pairing code. The Main device starts.
+    Pair(Vec<u8>),
+    /// Shows that the sender used the same code.
+    PairProof(Vec<u8>),
+    /// The code was wrong. A new `Pair` follows.
+    PairFailed,
     /// A headset was plugged in, or the driver was installed.
     CapabilitiesChanged(Capabilities),
     /// Any device may send this.
@@ -146,10 +159,6 @@ pub enum Control {
     },
     StreamStop {
         stream_id: u8,
-    },
-    Mute {
-        input: bool,
-        output: bool,
     },
     Stats {
         rtt_ms: f32,
@@ -246,6 +255,8 @@ mod tests {
             input: endpoint.clone(),
             output: endpoint,
             quality: Quality::Lossless,
+            muted: true,
+            clean_voice: true,
         };
         for c in [
             hello(),

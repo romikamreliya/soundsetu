@@ -13,14 +13,15 @@ use std::{
 use anyhow::{anyhow, bail, ensure, Context, Result};
 use quinn::{
     congestion::{Controller, ControllerFactory},
-    crypto::rustls::QuicClientConfig,
+    crypto::rustls::{QuicClientConfig, QuicServerConfig},
     ClientConfig, Connection, Endpoint, RecvStream, SendStream, ServerConfig, TransportConfig,
 };
 use rustls::{
     client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier},
-    crypto::{verify_tls12_signature, verify_tls13_signature, CryptoProvider},
+    crypto::{verify_tls13_signature, CryptoProvider},
     pki_types::{CertificateDer, PrivatePkcs8KeyDer, ServerName, UnixTime},
-    DigitallySignedStruct, SignatureScheme,
+    server::danger::{ClientCertVerified, ClientCertVerifier},
+    DigitallySignedStruct, DistinguishedName, SignatureScheme,
 };
 use soundsetu_protocol::{Control, MAX_CONTROL, PROTOCOL_VERSION};
 use tokio::{sync::mpsc, time::timeout};
@@ -111,14 +112,115 @@ impl FromStr for Fingerprint {
     }
 }
 
-/// Accepts exactly one certificate.
+/// This device's certificate and private key. Keep it, or paired devices see a stranger.
+pub struct Identity {
+    cert: CertificateDer<'static>,
+    key: PrivatePkcs8KeyDer<'static>,
+}
+
+impl Identity {
+    pub fn new() -> Result<Self> {
+        let made = rcgen::generate_simple_self_signed(vec!["soundsetu".into()])?;
+        Ok(Self {
+            cert: made.cert.into(),
+            key: made.signing_key.serialize_der().into(),
+        })
+    }
+
+    /// Certificate and private key in DER form.
+    pub fn parts(&self) -> (&[u8], &[u8]) {
+        (&self.cert, self.key.secret_pkcs8_der())
+    }
+
+    pub fn from_parts(cert: Vec<u8>, key: Vec<u8>) -> Self {
+        Self {
+            cert: cert.into(),
+            key: key.into(),
+        }
+    }
+
+    pub fn fingerprint(&self) -> Fingerprint {
+        Fingerprint::of(&self.cert)
+    }
+}
+
+/// Checks the other device's certificate. Everyone may knock on a listener: the connection tells
+/// who it is, and the engine decides what a stranger may do.
 #[derive(Debug)]
-struct Pinned {
-    wanted: Fingerprint,
+struct Check {
+    /// The only certificate to accept, or `None` for all.
+    wanted: Option<Fingerprint>,
     provider: Arc<CryptoProvider>,
 }
 
-impl ServerCertVerifier for Pinned {
+impl Check {
+    fn new(wanted: Option<Fingerprint>) -> Arc<Self> {
+        // The other provider (aws-lc) has post-quantum keys but needs CMake to build for Android.
+        #[allow(deprecated)]
+        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        Arc::new(Self { wanted, provider })
+    }
+
+    fn signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
+        let algorithms = &self.provider.signature_verification_algorithms;
+        verify_tls13_signature(message, cert, dss, algorithms)
+    }
+
+    fn schemes(&self) -> Vec<SignatureScheme> {
+        self.provider
+            .signature_verification_algorithms
+            .supported_schemes()
+    }
+}
+
+/// Only TLS 1.3 is offered.
+fn no_tls12() -> Result<HandshakeSignatureValid, rustls::Error> {
+    Err(rustls::Error::General("TLS 1.2 is not used".into()))
+}
+
+impl ClientCertVerifier for Check {
+    fn root_hint_subjects(&self) -> &[DistinguishedName] {
+        &[]
+    }
+
+    fn verify_client_cert(
+        &self,
+        _: &CertificateDer,
+        _: &[CertificateDer],
+        _: UnixTime,
+    ) -> Result<ClientCertVerified, rustls::Error> {
+        Ok(ClientCertVerified::assertion())
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        _: &[u8],
+        _: &CertificateDer,
+        _: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
+        no_tls12()
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
+        self.signature(message, cert, dss)
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+        self.schemes()
+    }
+}
+
+impl ServerCertVerifier for Check {
     fn verify_server_cert(
         &self,
         cert: &CertificateDer,
@@ -127,7 +229,7 @@ impl ServerCertVerifier for Pinned {
         _: &[u8],
         _: UnixTime,
     ) -> Result<ServerCertVerified, rustls::Error> {
-        if Fingerprint::of(cert) == self.wanted {
+        if self.wanted == Some(Fingerprint::of(cert)) {
             Ok(ServerCertVerified::assertion())
         } else {
             Err(rustls::CertificateError::ApplicationVerificationFailure.into())
@@ -136,12 +238,11 @@ impl ServerCertVerifier for Pinned {
 
     fn verify_tls12_signature(
         &self,
-        message: &[u8],
-        cert: &CertificateDer,
-        dss: &DigitallySignedStruct,
+        _: &[u8],
+        _: &CertificateDer,
+        _: &DigitallySignedStruct,
     ) -> Result<HandshakeSignatureValid, rustls::Error> {
-        let algorithms = &self.provider.signature_verification_algorithms;
-        verify_tls12_signature(message, cert, dss, algorithms)
+        no_tls12()
     }
 
     fn verify_tls13_signature(
@@ -168,19 +269,19 @@ pub struct Listener {
 }
 
 impl Listener {
-    /// Makes a new certificate every time. Phase 3 stores it and checks who connects.
-    pub fn bind(address: SocketAddr) -> Result<Self> {
-        let cert = rcgen::generate_simple_self_signed(vec!["soundsetu".into()])?;
-        let der = CertificateDer::from(cert.cert);
-        let fingerprint = Fingerprint::of(&der);
-        let key = PrivatePkcs8KeyDer::from(cert.signing_key.serialize_der());
-        let mut config = ServerConfig::with_single_cert(vec![der], key.into())?;
+    pub fn bind(address: SocketAddr, me: &Identity) -> Result<Self> {
+        let check = Check::new(None);
+        let tls = rustls::ServerConfig::builder_with_provider(check.provider.clone())
+            .with_protocol_versions(&[&rustls::version::TLS13])?
+            .with_client_cert_verifier(check)
+            .with_single_cert(vec![me.cert.clone()], me.key.clone_key().into())?;
+        let mut config = ServerConfig::with_crypto(Arc::new(QuicServerConfig::try_from(tls)?));
         config.transport_config(transport());
         let endpoint =
             Endpoint::server(config, address).with_context(|| format!("listen on {address}"))?;
         Ok(Self {
             endpoint,
-            fingerprint,
+            fingerprint: me.fingerprint(),
         })
     }
 
@@ -206,18 +307,18 @@ impl Listener {
 }
 
 /// Connect to a listening device.
-pub async fn connect(to: SocketAddr, key: Fingerprint, hello: &Control) -> Result<Link> {
-    // The other provider (aws-lc) has post-quantum keys but needs CMake to build for Android.
-    #[allow(deprecated)]
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
-    let tls = rustls::ClientConfig::builder_with_provider(provider.clone())
+pub async fn connect(
+    to: SocketAddr,
+    key: Fingerprint,
+    me: &Identity,
+    hello: &Control,
+) -> Result<Link> {
+    let check = Check::new(Some(key));
+    let tls = rustls::ClientConfig::builder_with_provider(check.provider.clone())
         .with_protocol_versions(&[&rustls::version::TLS13])?
-        .dangerous() // not here: Pinned is stricter than the usual check
-        .with_custom_certificate_verifier(Arc::new(Pinned {
-            wanted: key,
-            provider,
-        }))
-        .with_no_client_auth();
+        .dangerous() // not here: one known certificate is stricter than the usual check
+        .with_custom_certificate_verifier(check)
+        .with_client_auth_cert(vec![me.cert.clone()], me.key.clone_key().into())?;
     let mut config = ClientConfig::new(Arc::new(QuicClientConfig::try_from(tls)?));
     config.transport_config(transport());
     let any: SocketAddr = if to.is_ipv4() {
@@ -242,6 +343,7 @@ pub struct Link {
     outgoing: SendStream,
     incoming: mpsc::Receiver<Control>,
     peer: Control,
+    peer_key: Fingerprint,
     _endpoint: Option<Endpoint>,
 }
 
@@ -253,6 +355,9 @@ impl Link {
         hello: &Control,
         endpoint: Option<Endpoint>,
     ) -> Result<Self> {
+        let certs = conn.peer_identity().and_then(|p| p.downcast().ok());
+        let certs: Box<Vec<CertificateDer>> = certs.context("the other device has no key")?;
+        let peer_key = Fingerprint::of(certs.first().context("the other device has no key")?);
         write(&mut outgoing, hello).await?;
         let peer = read(&mut stream).await?;
         let Some(Control::Hello {
@@ -285,6 +390,7 @@ impl Link {
             outgoing,
             incoming,
             peer: peer.expect("checked above"),
+            peer_key,
             _endpoint: endpoint,
         })
     }
@@ -292,6 +398,11 @@ impl Link {
     /// The `Hello` of the other device.
     pub fn peer(&self) -> &Control {
         &self.peer
+    }
+
+    /// Who the other device is. It proved that it owns this key.
+    pub fn peer_key(&self) -> Fingerprint {
+        self.peer_key
     }
 
     pub fn address(&self) -> SocketAddr {
@@ -333,8 +444,7 @@ pub struct AudioLink(Connection);
 
 impl AudioLink {
     /// Send one packet at once, or drop it when more than `limit` bytes are still waiting (quinn
-    /// adds 32 for each packet). Old
-    /// sound is worse than none. Returns false if it was dropped.
+    /// adds 32 for each packet). Old sound is worse than none. Returns false if it was dropped.
     pub fn send(&self, packet: &[u8], limit: usize) -> bool {
         let waiting = SEND_BUFFER.saturating_sub(self.0.datagram_send_buffer_space());
         waiting <= limit && self.0.send_datagram(packet.to_vec().into()).is_ok()
@@ -383,7 +493,12 @@ mod tests {
     }
 
     fn listener() -> Listener {
-        Listener::bind("127.0.0.1:0".parse().unwrap()).unwrap()
+        Listener::bind("127.0.0.1:0".parse().unwrap(), &Identity::new().unwrap()).unwrap()
+    }
+
+    /// Connect to `l` with a new identity.
+    async fn join(l: &Listener, key: Fingerprint, me: &Control) -> Result<Link> {
+        connect(l.address().unwrap(), key, &Identity::new().unwrap(), me).await
     }
 
     #[tokio::test]
@@ -393,19 +508,19 @@ mod tests {
             hello("pc", PROTOCOL_VERSION),
             hello("phone", PROTOCOL_VERSION),
         );
-        let (a, b) = tokio::join!(
-            l.accept(&pc),
-            connect(l.address().unwrap(), l.fingerprint(), &phone)
-        );
+        // the same after storing it
+        let new = Identity::new().unwrap();
+        let (cert, key) = new.parts();
+        let me = Identity::from_parts(cert.to_vec(), key.to_vec());
+        let to = l.address().unwrap();
+        let (a, b) = tokio::join!(l.accept(&pc), connect(to, l.fingerprint(), &me, &phone));
         let (mut a, mut b) = (a.unwrap(), b.unwrap());
         assert_eq!((a.peer(), b.peer()), (&phone, &pc));
+        assert_eq!(a.peer_key(), new.fingerprint());
+        assert_eq!(b.peer_key(), l.fingerprint());
 
-        let mute = Control::Mute {
-            input: true,
-            output: false,
-        };
-        b.send(&mute).await.unwrap();
-        assert_eq!(a.receive().await, Some(mute));
+        b.send(&Control::Trust(true)).await.unwrap();
+        assert_eq!(a.receive().await, Some(Control::Trust(true)));
         assert!(b.audio().send(&[7; 969], 4096));
         assert_eq!(&a.audio().receive().await.unwrap()[..], &[7; 969]);
 
@@ -418,10 +533,7 @@ mod tests {
     async fn a_wrong_fingerprint_is_refused() {
         let (l, other) = (listener(), listener());
         let me = hello("x", PROTOCOL_VERSION);
-        let (a, b) = tokio::join!(
-            l.accept(&me),
-            connect(l.address().unwrap(), other.fingerprint(), &me)
-        );
+        let (a, b) = tokio::join!(l.accept(&me), join(&l, other.fingerprint(), &me));
         assert!(a.is_err() && b.is_err());
     }
 
@@ -429,10 +541,7 @@ mod tests {
     async fn both_sides_explain_a_version_mismatch() {
         let l = listener();
         let (old, new) = (hello("pc", PROTOCOL_VERSION), hello("phone", 99));
-        let (a, b) = tokio::join!(
-            l.accept(&old),
-            connect(l.address().unwrap(), l.fingerprint(), &new)
-        );
+        let (a, b) = tokio::join!(l.accept(&old), join(&l, l.fingerprint(), &new));
         // the "new" side here is this same code, so only the other side sees a stranger
         assert!(a.err().unwrap().to_string().contains("protocol 99"));
         assert!(b.is_ok());

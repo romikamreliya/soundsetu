@@ -8,8 +8,9 @@ void main() {
 
   testWidgets('starts and talks to the Rust engine', (tester) async {
     await app.main();
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
     expect(engineVersion(), contains('protocol 1'));
-    expect(find.text('Find devices'), findsOneWidget);
+    // the first screen depends on what was paired before
+    expect(find.byType(app.SoundSetuApp), findsOneWidget);
   });
 }

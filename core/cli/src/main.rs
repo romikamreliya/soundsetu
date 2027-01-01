@@ -10,7 +10,7 @@ use std::{
 use anyhow::{anyhow, bail, Context, Result};
 use soundsetu_engine::{
     connect, device, receive_audio, send_audio, testing::split_tone, urgent_thread, version,
-    Capabilities, Control, DeviceId, Input, Link, Listener, Playout, Quality, Source,
+    Capabilities, Control, DeviceId, Identity, Input, Link, Listener, Playout, Quality, Source,
     PROTOCOL_VERSION,
 };
 use tokio::time::{interval, sleep_until};
@@ -121,7 +121,7 @@ async fn link<'a>(get: &impl Fn(&str) -> Option<&'a str>) -> Result<Link> {
     };
     let link = match (get("listen"), get("connect")) {
         (Some(address), None) => {
-            let listener = Listener::bind(address.parse().context("--listen")?)?;
+            let listener = Listener::bind(address.parse().context("--listen")?, &Identity::new()?)?;
             println!(
                 "listening on {}#{}",
                 listener.address()?,
@@ -139,7 +139,7 @@ async fn link<'a>(get: &impl Fn(&str) -> Option<&'a str>) -> Result<Link> {
                 .split_once('#')
                 .ok_or_else(|| anyhow!("--connect needs ADDRESS#KEY"))?;
             let address: SocketAddr = address.parse().context("--connect")?;
-            connect(address, key.parse()?, &hello).await?
+            connect(address, key.parse()?, &Identity::new()?, &hello).await?
         }
         _ => bail!("use either --listen or --connect"),
     };

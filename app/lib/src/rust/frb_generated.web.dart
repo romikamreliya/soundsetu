@@ -21,10 +21,67 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   });
 
   @protected
+  AnyhowException dco_decode_AnyhowException(dynamic raw);
+
+  @protected
+  RustStreamSink<State> dco_decode_StreamSink_state_Sse(dynamic raw);
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
+  bool dco_decode_bool(dynamic raw);
+
+  @protected
+  Peer dco_decode_box_autoadd_peer(dynamic raw);
+
+  @protected
+  Problem dco_decode_box_autoadd_problem(dynamic raw);
+
+  @protected
+  Quality dco_decode_box_autoadd_quality(dynamic raw);
+
+  @protected
+  Health dco_decode_health(dynamic raw);
+
+  @protected
+  int dco_decode_i_32(dynamic raw);
+
+  @protected
+  LinkState dco_decode_link_state(dynamic raw);
+
+  @protected
+  List<Peer> dco_decode_list_peer(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  LostReason dco_decode_lost_reason(dynamic raw);
+
+  @protected
+  String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  Peer? dco_decode_opt_box_autoadd_peer(dynamic raw);
+
+  @protected
+  Problem? dco_decode_opt_box_autoadd_problem(dynamic raw);
+
+  @protected
+  Quality? dco_decode_opt_box_autoadd_quality(dynamic raw);
+
+  @protected
+  Peer dco_decode_peer(dynamic raw);
+
+  @protected
+  Problem dco_decode_problem(dynamic raw);
+
+  @protected
+  Quality dco_decode_quality(dynamic raw);
+
+  @protected
+  State dco_decode_state(dynamic raw);
 
   @protected
   int dco_decode_u_8(dynamic raw);
@@ -33,10 +90,69 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<State> sse_decode_StreamSink_state_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
+  bool sse_decode_bool(SseDeserializer deserializer);
+
+  @protected
+  Peer sse_decode_box_autoadd_peer(SseDeserializer deserializer);
+
+  @protected
+  Problem sse_decode_box_autoadd_problem(SseDeserializer deserializer);
+
+  @protected
+  Quality sse_decode_box_autoadd_quality(SseDeserializer deserializer);
+
+  @protected
+  Health sse_decode_health(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  LinkState sse_decode_link_state(SseDeserializer deserializer);
+
+  @protected
+  List<Peer> sse_decode_list_peer(SseDeserializer deserializer);
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  LostReason sse_decode_lost_reason(SseDeserializer deserializer);
+
+  @protected
+  String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  Peer? sse_decode_opt_box_autoadd_peer(SseDeserializer deserializer);
+
+  @protected
+  Problem? sse_decode_opt_box_autoadd_problem(SseDeserializer deserializer);
+
+  @protected
+  Quality? sse_decode_opt_box_autoadd_quality(SseDeserializer deserializer);
+
+  @protected
+  Peer sse_decode_peer(SseDeserializer deserializer);
+
+  @protected
+  Problem sse_decode_problem(SseDeserializer deserializer);
+
+  @protected
+  Quality sse_decode_quality(SseDeserializer deserializer);
+
+  @protected
+  State sse_decode_state(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_8(SseDeserializer deserializer);
@@ -45,28 +161,88 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
-  int sse_decode_i_32(SseDeserializer deserializer);
+  void sse_encode_AnyhowException(
+    AnyhowException self,
+    SseSerializer serializer,
+  );
 
   @protected
-  bool sse_decode_bool(SseDeserializer deserializer);
+  void sse_encode_StreamSink_state_Sse(
+    RustStreamSink<State> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer);
+  void sse_encode_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_peer(Peer self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_problem(Problem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_quality(Quality self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_health(Health self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_link_state(LinkState self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_peer(List<Peer> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_prim_u_8_strict(
+    Uint8List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_lost_reason(LostReason self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_peer(Peer? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_problem(
+    Problem? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_quality(
+    Quality? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_peer(Peer self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_problem(Problem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_quality(Quality self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_state(State self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_8(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_i_32(int self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_bool(bool self, SseSerializer serializer);
 }
 
 // Section: wire_class

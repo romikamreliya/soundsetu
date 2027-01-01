@@ -6,20 +6,25 @@ import '../widgets/common.dart';
 
 final themeMode = ValueNotifier(ThemeMode.system);
 
-class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, required this.session});
+class SettingsButton extends StatelessWidget {
+  const SettingsButton({super.key, required this.session});
   final Session session;
 
   @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'Settings',
+    icon: const Icon(SetuIcons.settings),
+    onPressed: () => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(session: session))),
+  );
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
-  bool startWithPc = true;
-  bool autoSwitch = false;
-  bool cleanVoice = true;
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key, required this.session});
+  final Session session;
 
-  Session get s => widget.session;
+  Session get s => session;
 
   static const _quality = {
     Quality.voice: ('Voice', 'Clear speech, least data'),
@@ -28,16 +33,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     Quality.lossless: ('Lossless', 'Original sound, needs strong Wi-Fi'),
   };
 
-  Widget _toggle(String title, String detail, bool value, ValueChanged<bool> onChanged) =>
-      SwitchListTile(
-        title: Text(title, style: context.text.titleMedium),
-        subtitle: Text(detail, style: context.text.bodyMedium),
-        value: value,
-        onChanged: (v) => setState(() => onChanged(v)),
-      );
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: session, builder: (context, _) => _page(context));
+
+  Widget _page(BuildContext context) {
     final onPc = s.thisIs == DeviceKind.pc;
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -51,38 +51,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: name,
                   detail: detail,
                   selected: s.quality == q,
-                  onTap: () => setState(() => s.update(() => s.quality = q)),
+                  onTap: () => s.setQuality(q),
                 ),
             ],
           ),
-          const SectionTitle('Behavior'),
+          const SectionTitle('Microphone'),
           Panel(
             children: [
-              _toggle(
-                'Reduce noise and echo',
-                'Turn off when you play music into the mic',
-                cleanVoice,
-                (v) => cleanVoice = v,
-              ),
-              if (onPc)
-                _toggle(
-                  'Start with Windows',
-                  'Opens quietly in the taskbar tray',
-                  startWithPc,
-                  (v) => startWithPc = v,
+              SwitchListTile(
+                title: Text('Reduce noise and echo', style: context.text.titleMedium),
+                subtitle: Text(
+                  'Best for talking. Turn it off when you play music into the mic.',
+                  style: context.text.bodyMedium,
                 ),
-              _toggle(
-                'Switch to the PC automatically',
-                'If the phone disconnects, sound plays on the PC. People nearby may hear it.',
-                autoSwitch,
-                (v) => autoSwitch = v,
+                value: s.cleanVoice,
+                onChanged: s.setCleanVoice,
               ),
-              if (onPc)
-                SetuRow(
-                  title: 'Mute shortcut',
-                  detail: 'Works in every app',
-                  trailing: Text('Ctrl + Shift + M', style: context.text.labelLarge),
-                ),
             ],
           ),
           const SectionTitle('Appearance'),
@@ -99,21 +83,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
-          const SectionTitle('Your devices'),
-          Panel(
-            children: [
-              SetuRow(
-                icon: SetuIcons.device(onPc ? DeviceKind.phone : DeviceKind.pc),
-                title: onPc ? s.phone.name : s.pc.name,
-                detail: 'Connects without a code',
-                trailing: TextButton(
-                  onPressed: () {},
-                  style: TextButton.styleFrom(foregroundColor: context.colors.danger),
-                  child: const Text('Forget'),
-                ),
-              ),
-            ],
-          ),
+          if (s.trusted.isNotEmpty) ...[
+            const SectionTitle('Your devices'),
+            Panel(
+              children: [
+                for (final d in s.trusted)
+                  SetuRow(
+                    icon: SetuIcons.device(d.kind),
+                    title: d.name,
+                    detail: 'Connects without a code',
+                    trailing: TextButton(
+                      onPressed: () => s.forget(d),
+                      style: TextButton.styleFrom(foregroundColor: context.colors.danger),
+                      child: const Text('Forget'),
+                    ),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: Gap.l),
           Text(
             [

@@ -4,7 +4,7 @@ use std::{
     ffi::c_void,
     sync::{
         atomic::{AtomicBool, Ordering::Relaxed},
-        Arc,
+        Arc, Mutex,
     },
     time::Instant,
 };
@@ -133,7 +133,7 @@ fn open(
             "start the audio device",
         )?;
         Ok(Running {
-            _stream: Box::new(owner),
+            _stream: Mutex::new(Box::new(owner)),
             failed,
         })
     }

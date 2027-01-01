@@ -26,3 +26,9 @@ me mobile connect karo 6e tare testing karvu hoy to SM E156B (RZCX61XLHWY).
 
 
 connect thaya pasi ni scrren ma je logo ma vache nu je animation 6e aa jo avaj ave ke jay to animation thavu joye na kar na thavu joye to user ne khabar pade.
+
+
+mane lage 6e apde ama vertion pan pan add kariye to saru rese taru shu kevu 6e. jo vertion add kari ye to aa pan manage kari shakiye and and tema update no option api daye to kem rey aa pan keje ne. jem vs code ma update par click kare and download thay ne update thay jay am update no option apiye to kem rey aa keje ne.
+
+
+avo case pan manaj kar jene koy device ma 2 to 3 speaker or mic hoy to kayu use karvu aa. aa tu tari rite detail ma joy ne kari deje ne.

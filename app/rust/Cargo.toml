@@ -7,8 +7,10 @@ edition = "2021"
 crate-type = ["cdylib", "staticlib"]
 
 [dependencies]
+anyhow = "1.0.105"
 flutter_rust_bridge = "=2.13.0"
 soundsetu-engine = { path = "../../core/engine" }
+tokio = { version = "1.55.1", features = ["rt-multi-thread", "sync", "time"] }
 
 # Same as in core/Cargo.toml: audio must keep up in debug builds of the app too.
 [profile.dev.package."*"]

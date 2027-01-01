@@ -9,9 +9,8 @@ import 'settings.dart';
 
 /// Main screen: the bridge, three modes, and the exact mic and speaker.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.session, required this.onDisconnect});
+  const HomeScreen({super.key, required this.session});
   final Session session;
-  final VoidCallback onDisconnect;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -22,8 +21,12 @@ class HomeScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           BridgePanel(session: session),
+          if (session.problem case final problem?) ...[
+            const SizedBox(height: Gap.m),
+            _ProblemNotice(session: session, problem: problem),
+          ],
           const SizedBox(height: Gap.m),
-          _Actions(session: session, onDisconnect: onDisconnect),
+          _Actions(session: session),
         ],
       );
       final choices = Column(
@@ -37,18 +40,12 @@ class HomeScreen extends StatelessWidget {
         appBar: AppBar(
           title: const Text('SoundSetu'),
           actions: [
-            IconButton(
-              tooltip: 'Settings',
-              icon: const Icon(SetuIcons.settings),
-              onPressed: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(session: session))),
-            ),
+            SettingsButton(session: session),
             const SizedBox(width: Gap.s),
           ],
         ),
         body: session.link == LinkState.lost
-            ? ConnectionLost(session: session, onDisconnect: onDisconnect)
+            ? ConnectionLost(session: session)
             : PageBody(
                 maxWidth: wide ? 1040 : 560,
                 children: [
@@ -72,31 +69,55 @@ class HomeScreen extends StatelessWidget {
   );
 }
 
-class _Actions extends StatelessWidget {
-  const _Actions({required this.session, required this.onDisconnect});
+/// Connected, but something on this device keeps the sound away.
+class _ProblemNotice extends StatelessWidget {
+  const _ProblemNotice({required this.session, required this.problem});
   final Session session;
-  final VoidCallback onDisconnect;
+  final Problem problem;
+
+  @override
+  Widget build(BuildContext context) => switch (problem) {
+    Problem.microphone => Notice(
+      text: 'SoundSetu cannot use the microphone of this device.',
+      action: 'Allow microphone',
+      onAction: session.allowMicrophone,
+    ),
+    Problem.speaker => const Notice(text: 'Sound does not work on this device right now.'),
+    Problem.virtualMic => Notice(
+      text: 'PC apps cannot hear the phone yet. VB-CABLE is not installed.',
+      action: 'Set up the microphone',
+      onAction: () => _phoneMicReady(context, session),
+    ),
+    Problem.speakerIsVirtualMic => Notice(
+      text: 'Windows plays into “CABLE Input”, so nobody hears it. Choose your real speaker.',
+      action: 'Open sound settings',
+      onAction: session.openSoundSettings,
+    ),
+  };
+}
+
+class _Actions extends StatelessWidget {
+  const _Actions({required this.session});
+  final Session session;
 
   @override
   Widget build(BuildContext context) {
     final muted = session.muted;
     if (!session.mic.onPhone) {
-      return OutlinedButton(onPressed: onDisconnect, child: const Text('Disconnect'));
+      return OutlinedButton(onPressed: session.disconnect, child: const Text('Disconnect'));
     }
     return Row(
       children: [
         Expanded(
           child: FilledButton.icon(
-            onPressed: session.link == LinkState.connected
-                ? () => session.update(() => session.muted = !muted)
-                : null,
+            onPressed: session.link == LinkState.connected ? () => session.setMuted(!muted) : null,
             icon: Icon(muted ? SetuIcons.mic : SetuIcons.micOff, size: 20),
             label: Text(muted ? 'Unmute mic' : 'Mute mic'),
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: OutlinedButton(onPressed: onDisconnect, child: const Text('Disconnect')),
+          child: OutlinedButton(onPressed: session.disconnect, child: const Text('Disconnect')),
         ),
       ],
     );
@@ -107,7 +128,8 @@ class _Actions extends StatelessWidget {
 Future<bool> _phoneMicReady(BuildContext context, Session session) async {
   if (session.micDriverReady) return true;
   final install = await showDialog<bool>(context: context, builder: (_) => const MicDriverDialog());
-  return session.micDriverReady = install ?? false;
+  if (install ?? false) session.installDriver();
+  return session.micDriverReady;
 }
 
 class _Modes extends StatelessWidget {
@@ -183,6 +205,14 @@ class _Ports extends StatelessWidget {
             row(SetuIcons.speaker, 'Speaker', session.speaker, mic: false),
           ],
         ),
+        if (session.thisIs == DeviceKind.pc && session.mic.onPhone)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Gap.xs, 12, Gap.xs, 0),
+            child: Text(
+              'In ChatGPT, Zoom or Meet, choose “CABLE Output” as the microphone.',
+              style: context.text.bodyMedium,
+            ),
+          ),
       ],
     );
   }
@@ -254,7 +284,7 @@ class MicDriverDialog extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           const Text(
-            'Restart the PC after installing. Then choose “CABLE Output” as the '
+            'Download it, install it and restart the PC. Then choose “CABLE Output” as the '
             'microphone in Zoom, Meet or Discord.',
           ),
           const SizedBox(height: 12),
@@ -270,7 +300,7 @@ class MicDriverDialog extends StatelessWidget {
       TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Not now')),
       FilledButton(
         onPressed: () => Navigator.pop(context, true),
-        child: const Text('Install VB-CABLE'),
+        child: const Text('Get VB-CABLE'),
       ),
     ],
   );

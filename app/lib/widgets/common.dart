@@ -134,6 +134,42 @@ class SectionTitle extends StatelessWidget {
   );
 }
 
+/// Something is wrong, and what to do about it.
+class Notice extends StatelessWidget {
+  const Notice({super.key, required this.text, this.action, this.onAction});
+  final String text;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Panel(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(Gap.m),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(SetuIcons.warning, color: context.colors.danger),
+                  const SizedBox(width: Gap.m),
+                  Expanded(child: Text(text, style: context.text.bodyLarge)),
+                ],
+              ),
+              if (action != null) ...[
+                const SizedBox(height: 12),
+                FilledButton(onPressed: onAction, child: Text(action!)),
+              ],
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 /// Scrolling page body with a comfortable maximum width.
 class PageBody extends StatelessWidget {
   const PageBody({super.key, required this.children, this.maxWidth = 560});

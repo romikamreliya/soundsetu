@@ -1,5 +1,75 @@
 package io.github.romikamreliya.soundsetu
 
+import android.Manifest.permission.POST_NOTIFICATIONS
+import android.Manifest.permission.RECORD_AUDIO
+import android.content.Intent
+import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity()
+/** The other side of `lib/platform.dart`. */
+class MainActivity : FlutterActivity() {
+    private var waiting: MethodChannel.Result? = null
+    private var orOpenSettings = false
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "soundsetu")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "about" -> result.success(
+                        mapOf("dir" to filesDir.path, "name" to deviceName()),
+                    )
+                    "askPermissions" -> {
+                        orOpenSettings = call.arguments == true
+                        askPermissions(result)
+                    }
+                    "keepRunning" -> {
+                        SoundService.start(this)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    /** The name the user gave the phone, as in Bluetooth and hotspot lists. */
+    private fun deviceName(): String =
+        Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL
+
+    private fun askPermissions(result: MethodChannel.Result) {
+        val wanted = buildList {
+            add(RECORD_AUDIO)
+            if (Build.VERSION.SDK_INT >= 33) add(POST_NOTIFICATIONS)
+        }.filter { checkSelfPermission(it) != PERMISSION_GRANTED }
+        if (wanted.isEmpty()) return result.success(true)
+        waiting?.success(false)
+        waiting = result
+        requestPermissions(wanted.toTypedArray(), ASK)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != ASK) return
+        val granted = checkSelfPermission(RECORD_AUDIO) == PERMISSION_GRANTED
+        // Android does not ask again after two refusals
+        if (!granted && orOpenSettings && !shouldShowRequestPermissionRationale(RECORD_AUDIO)) {
+            val details = Uri.fromParts("package", packageName, null)
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, details))
+        }
+        waiting?.success(granted)
+        waiting = null
+    }
+
+    private companion object {
+        const val ASK = 1
+    }
+}

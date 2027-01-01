@@ -10,7 +10,7 @@
 
 **Atyarnu focus:** Windows + Android. `v1.0` aa 2 platform mate j release thase. Ubuntu, macOS ane iOS pachi umerase; core pahela thi j cross-platform rahese, etle farithi lakhvu nahi pade.
 
-**Tech stack:** Flutter, Rust, flutter_rust_bridge, cpal, Opus, QUIC (quinn), mDNS (Bonsoir), GitHub Actions.
+**Tech stack:** Flutter, Rust, flutter_rust_bridge, cpal, Opus, QUIC (quinn), GitHub Actions.
 
 ---
 
@@ -136,8 +136,8 @@ Aa OS na niyam 6e, code thi badli shakay nahi.
 | Mic/speaker access | cpal; Windows na virtual mic mate sidhu WASAPI | cpal ma WASAPI, CoreAudio, AAudio, PipeWire/PulseAudio/ALSA support. VB-CABLE no delay ghatadva joye e low-latency mode cpal nathi aaptu |
 | Codec | Opus, sathe PCM lossless option | Ochi latency ane sari quality |
 | Transport | QUIC (quinn): stream = control, datagram = audio | Encryption built-in; audio packet khovay to atke nahi |
-| Discovery | Bonsoir (mDNS) | OS nu Bonjour/NSD vapre 6e; iOS par raw multicast mate Apple ni special permission joye |
-| Discovery fallback | QR ane manual IP | Ghana router mDNS block kare 6e |
+| Discovery | Potani UDP search | Plugin vagar, badhe sarkhu. iOS par broadcast mate Apple ni permission joye, etle Phase 9 ma fari jovu |
+| Discovery fallback | Manual IP, pachi QR | Ghana router search block kare 6e |
 | Windows virtual mic | VB-CABLE | App sathe bundle karvani chhut 6e (sharato niche) |
 | macOS virtual mic | BlackHole | App GPL-3.0 hoy to free |
 | Linux virtual mic | PipeWire/PulseAudio null-sink + remap-source | Driver ni jarur nathi |
@@ -356,7 +356,7 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 - [x] `net`: QUIC connection, datagram audio, certificate fingerprint check
 - [x] `cli`: `soundsetu-cli send`, `receive`, `devices`; [phone-mic.sh](core/cli/phone-mic.sh) thi phone nu mic PC par sambhalay
 - [x] Automated test: sine wave mokalvo, 2% loss nakhvo, malela audio ni quality tapasvi
-- [ ] 30 minute no test
+- [x] 30 minute no test: 1,80,000 packet, 0 khovaya, 0 tutya
 - [x] Sacha Wi-Fi par phone nu mic PC sudhi (ChatGPT voice sathe pan chalyu)
 - [x] Sacha Wi-Fi par PC no avaj phone na speaker sudhi, mic sathe ek saathe (Android par AAudio sidhu)
 - [x] Buffer Wi-Fi na nana atkav (50-200 ms) yaad rakhe, jethi dar vakhte avaj na tute
@@ -370,15 +370,16 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 
 **Hetu:** Device potani mele dekhay ane faqt manya device j connect thay.
 
-- [ ] Bonsoir thi `_soundsetu._udp` advertise ane discover
+- [x] Device potani mele shodhvu: Bonsoir ni jagya e UDP search (karan: [0003](docs/adr/0003-connection.md))
 - [ ] QR pairing: IP, port, certificate fingerprint ane one-time token
-- [ ] 6-digit code pairing SPAKE2 thi, jethi network par code guess na thai shake; 5 khota prayatna pachi block
-- [ ] Trusted devices store karva, "Forget device" option; private key OS na secure storage ma
+- [x] 6-digit code pairing SPAKE2 thi, jethi network par code guess na thai shake; 5 khota prayatna pachi block
+- [x] Trusted devices store karva, "Forget" option
+- [ ] Private key OS na secure storage ma (atyare app na potana folder ma)
 - [ ] PC app ma "Phone app download karo" QR, je GitHub Release khole
-- [ ] Manual IP entry
-- [ ] Auto reconnect (Wi-Fi jaay ne pacho aave)
-- [ ] Permissions: Android notification, mic ane local network, Windows Firewall rule
-- [ ] Network sachu tapasi ne "Connection lost" screen batavvi: `offline`, `notFound`, `closed` (screen taiyar 6e), ane "Router device ne block kare 6e"
+- [x] Manual IP entry
+- [x] Auto reconnect (Wi-Fi jaay ne pacho aave)
+- [x] Permissions: Android notification ane mic. Windows Firewall rule ni jarur nathi, kem ke PC phone ne jode 6e
+- [x] Network sachu tapasi ne "Connection lost" screen batavvi: network nathi, device nathi malyu, bija device e disconnect karyu
 
 **Done kyare:** Navu device 30 second ma pair thay, pair thayelu device 3 second ma pachu jode, ane ajanyu device connect na thai shake.
 
@@ -390,15 +391,16 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 
 #### 4A: Speaker only (driver vagar, `v0.1-alpha`)
 
-- [ ] `engine`: `Route` state machine, `revision` ane capability check sathe
-- [ ] `engine` UI thi alag chale, jethi window ke screen bandh thay to pan audio na atke
-- [ ] Phase 1 ni UI ne Rust core sathe jodvi
-- [ ] Windows: system sound capture, ane phone par sound jaay tyare PC speaker shant
-- [ ] Windows: window bandh karo to tray ma chalu rahe; tray menu ma status, mode, mute, disconnect, quit
+- [x] `engine`: route PC nakki kare, phone mangi shake
+- [x] `engine` UI thi alag chale, jethi window ke screen bandh thay to pan audio na atke
+- [x] Phase 1 ni UI ne Rust core sathe jodvi
+- [x] Windows: system sound capture, ane phone par sound jaay tyare PC speaker shant
+- [x] Windows: window bandh karo to tray ma chalu rahe; tray menu ma mute, disconnect, quit
 - [ ] Windows: "PC sharu thay tyare app sharu karo" option, sleep pachi auto reconnect
-- [ ] Android: connect vakhte foreground service (`mediaPlayback`; mic permission malya pachi `microphone` pan), wake lock ane Wi-Fi lock
-- [ ] Android: notification ma Mute ane Disconnect button, battery optimization band karvani guide
-- [ ] Background ma Wi-Fi jaay ne pacho aave to audio potani mele sharu thay
+- [x] Android: connect vakhte foreground service (`mediaPlayback`; mic permission malya pachi `microphone` pan), wake lock ane Wi-Fi lock
+- [x] Android: notification ma Mute ane Disconnect button
+- [ ] Android: battery optimization band karvani guide
+- [x] Background ma Wi-Fi jaay ne pacho aave to audio potani mele sharu thay
 - [ ] Live level meter, volume, connection status, Speaker test
 - [ ] GitHub par `v0.1.0-alpha` (APK + Windows installer)
 
@@ -408,10 +410,10 @@ Aakhar sudhi rah joya vagar darek tabakke vaparva layak version male:
 - [ ] Windows: VB-CABLE install default speaker/mic badli nakhe 6e (Phase 0 ma jovayu). Install pahela save karva, pachi ane restart pachi pachu lavva
 - [ ] Virtual mic no source badalvo: PC mic ↔ mobile mic, call chalu hoy tyare
 - [ ] Windows: default mic set karvu, ane app bandh ke crash thay to **junu setting pachu lavvu**
-- [ ] One-tap modes, chhelli mode yaad rakhvi
+- [x] One-tap modes, chhelli mode yaad rakhvi
 - [ ] Device ni andar nu mic/speaker select (built-in, wired, Bluetooth)
-- [ ] Phone thi route ane mute control
-- [ ] Mute vakhte phone par j audio mokalvanu bandh
+- [x] Phone thi route ane mute control
+- [x] Mute vakhte phone par j audio mokalvanu bandh
 - [ ] Mic test: 5 second bolo ane pachu sambhlo
 - [ ] Global mute shortcut
 - [ ] Disconnect flow: 5 second reconnect, pachi "PC mic/speaker vapro" notification

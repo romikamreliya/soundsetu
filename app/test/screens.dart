@@ -15,35 +15,39 @@ const desktopSize = Size(1080, 720);
 Widget _home(void Function(Session s) change, {DeviceKind thisIs = DeviceKind.pc}) {
   final s = Session.sample(thisIs: thisIs);
   change(s);
-  return HomeScreen(session: s, onDisconnect: () {});
+  return HomeScreen(session: s);
 }
 
-final _s = Session.sample(appVersion: '0.1.0');
+final _s = Session.sample(appVersion: '0.1.0')
+  ..nearby = const [Device('Redmi Note 14', DeviceKind.phone, [])];
+
+Session _pairing(DeviceKind thisIs) => Session.sample(thisIs: thisIs)
+  ..link = LinkState.pairing
+  ..code = '482915';
 
 /// Every screen and state, by name. Tests and screenshots both use this list.
 final screens = <String, Widget Function()>{
   'welcome': () => WelcomeScreen(onStart: () {}),
-  'devices': () => DevicesScreen(
-    thisIs: DeviceKind.pc,
-    trusted: [_s.phone],
-    nearby: const [Device('Redmi Note 14', DeviceKind.phone, [])],
-    onOpen: (_, {required paired}) {},
+  'devices': () => DevicesScreen(session: _s),
+  'devices-searching': () =>
+      DevicesScreen(session: Session.sample(thisIs: DeviceKind.phone)..trusted = const []),
+  'help-pc': () => Scaffold(body: HelpSheet(session: _s)),
+  'help-phone': () => Scaffold(
+    body: HelpSheet(session: Session.sample(thisIs: DeviceKind.phone)),
   ),
-  'devices-searching': () => DevicesScreen(
-    thisIs: DeviceKind.phone,
-    trusted: const [],
-    nearby: const [],
-    onOpen: (_, {required paired}) {},
-  ),
-  'pairing-pc': () =>
-      PairingScreen(thisIs: DeviceKind.pc, other: _s.phone, code: '482915', onPaired: () {}),
-  'pairing-phone': () =>
-      PairingScreen(thisIs: DeviceKind.phone, other: _s.pc, code: '482915', onPaired: () {}),
+  'pairing-pc': () => PairingScreen(session: _pairing(DeviceKind.pc)),
+  'pairing-phone': () => PairingScreen(session: _pairing(DeviceKind.phone)),
+  'pairing-phone-wrong': () => PairingScreen(session: _pairing(DeviceKind.phone)..wrongCode = true),
   'home-call': () => _home((s) {}),
   'home-mic-only': () => _home((s) => s.setMode(AudioMode.micOnly)),
+  'home-problem': () => _home((s) => s.problem = Problem.virtualMic),
   'home-muted': () => _home((s) => s.muted = true),
   'home-reconnecting': () => _home((s) => s.link = LinkState.reconnecting),
-  'lost-not-found': () => _home((s) => s.link = LinkState.lost),
+  'lost-not-found': () => _home(
+    (s) => s
+      ..link = LinkState.lost
+      ..speakerSilent = true,
+  ),
   'lost-on-the-phone': () => _home((s) => s.link = LinkState.lost, thisIs: DeviceKind.phone),
   'lost-offline': () => _home(
     (s) => s

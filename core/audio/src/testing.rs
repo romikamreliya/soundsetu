@@ -1,6 +1,41 @@
 //! Test tones and a way to measure how clean they are. The CLI uses these too.
 
-use std::f64::consts::TAU;
+use std::{
+    f64::consts::TAU,
+    sync::{
+        atomic::{AtomicBool, Ordering::Relaxed},
+        Arc,
+    },
+    thread,
+    time::{Duration, Instant},
+};
+
+use crate::{device::Running, playout::Playout};
+
+struct Stop(Arc<AtomicBool>);
+impl Drop for Stop {
+    fn drop(&mut self) {
+        self.0.store(true, Relaxed);
+    }
+}
+
+/// Ask for sound like a speaker would, without making any.
+pub fn play_silently(mut playout: Playout) -> Running {
+    let stop = Arc::new(AtomicBool::new(false));
+    let stopped = stop.clone();
+    thread::spawn(move || {
+        let (start, mut block) = (Instant::now(), [0.0; 960]);
+        for n in 1.. {
+            let due = start + Duration::from_millis(10) * n;
+            thread::sleep(due.saturating_duration_since(Instant::now()));
+            if stopped.load(Relaxed) {
+                return;
+            }
+            playout.fill(&mut block, Instant::now());
+        }
+    });
+    Running::from_parts(Box::new(Stop(stop)), Arc::new(AtomicBool::new(false)))
+}
 
 /// Sample `i` of a tone. `cycles` is the frequency divided by the sample rate.
 pub fn sine_at(cycles: f64, level: f64, i: u64) -> f32 {

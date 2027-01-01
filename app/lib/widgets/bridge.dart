@@ -49,11 +49,12 @@ class _BridgePanelState extends State<BridgePanel> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     final (icon, status) = switch ((s.link, s.health)) {
+      (LinkState.connecting, _) => (SetuIcons.wifi, 'Connecting…'),
       (LinkState.reconnecting, _) => (SetuIcons.wifi, 'Reconnecting…'),
       (LinkState.lost, _) => (SetuIcons.warning, 'Disconnected'),
-      (_, LinkHealth.good) => (SetuIcons.wifi, 'Connected, good signal'),
-      (_, LinkHealth.fair) => (SetuIcons.wifi, 'Connected, fair signal'),
-      (_, LinkHealth.poor) => (SetuIcons.warning, 'Weak signal. Move closer to the router.'),
+      (_, Health.good) => (SetuIcons.wifi, 'Connected, good signal'),
+      (_, Health.fair) => (SetuIcons.wifi, 'Connected, fair signal'),
+      (_, Health.poor) => (SetuIcons.warning, 'Weak signal. Move closer to the router.'),
     };
     return DecoratedBox(
       decoration: BoxDecoration(color: context.colors.bridge, borderRadius: Radii.panel),

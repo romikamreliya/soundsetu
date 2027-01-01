@@ -1,0 +1,20 @@
+<!-- branding/logo-mono.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="384"
+    android:viewportHeight="384">
+    <group android:translateX="-64" android:translateY="-64">
+        <path
+            android:pathData="M112,300V280A144,144 0 0 1 400,280V300"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="40"/>
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M192,288a20,20 0 0 1 20,20v48a20,20 0 0 1 -40,0v-48a20,20 0 0 1 20,-20z
+                M256,216a20,20 0 0 1 20,20v120a20,20 0 0 1 -40,0v-120a20,20 0 0 1 20,-20z
+                M320,288a20,20 0 0 1 20,20v48a20,20 0 0 1 -40,0v-48a20,20 0 0 1 20,-20z
+                M108,268h8a32,32 0 0 1 32,32v60a32,32 0 0 1 -32,32h-8a32,32 0 0 1 -32,-32v-60a32,32 0 0 1 32,-32z
+                M396,268h8a32,32 0 0 1 32,32v60a32,32 0 0 1 -32,32h-8a32,32 0 0 1 -32,-32v-60a32,32 0 0 1 32,-32z"/>
+    </group>
+</vector>

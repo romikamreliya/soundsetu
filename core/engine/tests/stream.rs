@@ -8,8 +8,8 @@ use std::{
 };
 
 use soundsetu_engine::{
-    connect, receive_audio, send_audio, testing::tone_quality, Control, DeviceId, Listener,
-    Quality, Snapshot, Source, PROTOCOL_VERSION,
+    connect, receive_audio, send_audio, testing::tone_quality, Control, DeviceId, Identity,
+    Listener, Quality, Snapshot, Source, PROTOCOL_VERSION,
 };
 
 fn hello() -> Control {
@@ -55,15 +55,16 @@ fn bad_network(to: SocketAddr, loss: f64) -> SocketAddr {
 }
 
 async fn play(quality: Quality, loss: f64) -> (Vec<f32>, Snapshot) {
-    let listener = Listener::bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let listener =
+        Listener::bind("127.0.0.1:0".parse().unwrap(), &Identity::new().unwrap()).unwrap();
     let mut to = listener.address().unwrap();
     if loss > 0.0 {
         to = bad_network(to, loss);
     }
-    let me = hello();
+    let (me, id) = (hello(), Identity::new().unwrap());
     let (a, b) = tokio::join!(
         listener.accept(&me),
-        connect(to, listener.fingerprint(), &me)
+        connect(to, listener.fingerprint(), &id, &me)
     );
     let (mut player, mut recorder) = (a.unwrap(), b.unwrap());
     let tone = Source::Tone {

@@ -6,4 +6,181 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These functions are ignored because they are not marked as `pub`: `node`, `quit`, `send`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Engine`
+
 String engineVersion() => RustLib.instance.api.crateApiEngineEngineVersion();
+
+/// Start the engine. `dir` keeps the settings. Does nothing if it runs already.
+Future<void> start({
+  required String dir,
+  required String name,
+  required bool isPc,
+}) =>
+    RustLib.instance.api.crateApiEngineStart(dir: dir, name: name, isPc: isPc);
+
+/// The state now, and every change after it.
+Stream<State> states() => RustLib.instance.api.crateApiEngineStates();
+
+void openDevice({required String id}) =>
+    RustLib.instance.api.crateApiEngineOpenDevice(id: id);
+
+/// Look for a phone at this address. False if it is not an address.
+bool askAddress({required String address}) =>
+    RustLib.instance.api.crateApiEngineAskAddress(address: address);
+
+void enterCode({required String code}) =>
+    RustLib.instance.api.crateApiEngineEnterCode(code: code);
+
+void setRoute({required bool micOnPhone, required bool speakerOnPhone}) =>
+    RustLib.instance.api.crateApiEngineSetRoute(
+      micOnPhone: micOnPhone,
+      speakerOnPhone: speakerOnPhone,
+    );
+
+void setMuted({required bool muted}) =>
+    RustLib.instance.api.crateApiEngineSetMuted(muted: muted);
+
+void setQuality({required Quality quality}) =>
+    RustLib.instance.api.crateApiEngineSetQuality(quality: quality);
+
+void setCleanVoice({required bool clean}) =>
+    RustLib.instance.api.crateApiEngineSetCleanVoice(clean: clean);
+
+void retry() => RustLib.instance.api.crateApiEngineRetry();
+
+void disconnect() => RustLib.instance.api.crateApiEngineDisconnect();
+
+void forget({required String id}) =>
+    RustLib.instance.api.crateApiEngineForget(id: id);
+
+void setTheme({required String theme}) =>
+    RustLib.instance.api.crateApiEngineSetTheme(theme: theme);
+
+enum Health { good, fair, poor }
+
+enum LinkState { idle, connecting, pairing, connected, reconnecting, lost }
+
+enum LostReason { offline, notFound, closed }
+
+class Peer {
+  final String id;
+  final String name;
+  final bool isPc;
+  final bool paired;
+  final bool nearby;
+
+  const Peer({
+    required this.id,
+    required this.name,
+    required this.isPc,
+    required this.paired,
+    required this.nearby,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      isPc.hashCode ^
+      paired.hashCode ^
+      nearby.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Peer &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          isPc == other.isPc &&
+          paired == other.paired &&
+          nearby == other.nearby;
+}
+
+enum Problem { microphone, speaker, virtualMic, speakerIsVirtualMic }
+
+enum Quality { voice, balanced, music, lossless }
+
+class State {
+  final LinkState link;
+  final LostReason lost;
+  final List<Peer> peers;
+  final Peer? peer;
+  final String? code;
+  final bool wrongCode;
+  final bool micOnPhone;
+  final bool speakerOnPhone;
+  final bool muted;
+  final Quality? quality;
+  final bool cleanVoice;
+  final Health health;
+  final Problem? problem;
+  final bool virtualMicReady;
+  final bool speakerSilent;
+  final String address;
+  final String theme;
+
+  const State({
+    required this.link,
+    required this.lost,
+    required this.peers,
+    this.peer,
+    this.code,
+    required this.wrongCode,
+    required this.micOnPhone,
+    required this.speakerOnPhone,
+    required this.muted,
+    this.quality,
+    required this.cleanVoice,
+    required this.health,
+    this.problem,
+    required this.virtualMicReady,
+    required this.speakerSilent,
+    required this.address,
+    required this.theme,
+  });
+
+  @override
+  int get hashCode =>
+      link.hashCode ^
+      lost.hashCode ^
+      peers.hashCode ^
+      peer.hashCode ^
+      code.hashCode ^
+      wrongCode.hashCode ^
+      micOnPhone.hashCode ^
+      speakerOnPhone.hashCode ^
+      muted.hashCode ^
+      quality.hashCode ^
+      cleanVoice.hashCode ^
+      health.hashCode ^
+      problem.hashCode ^
+      virtualMicReady.hashCode ^
+      speakerSilent.hashCode ^
+      address.hashCode ^
+      theme.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is State &&
+          runtimeType == other.runtimeType &&
+          link == other.link &&
+          lost == other.lost &&
+          peers == other.peers &&
+          peer == other.peer &&
+          code == other.code &&
+          wrongCode == other.wrongCode &&
+          micOnPhone == other.micOnPhone &&
+          speakerOnPhone == other.speakerOnPhone &&
+          muted == other.muted &&
+          quality == other.quality &&
+          cleanVoice == other.cleanVoice &&
+          health == other.health &&
+          problem == other.problem &&
+          virtualMicReady == other.virtualMicReady &&
+          speakerSilent == other.speakerSilent &&
+          address == other.address &&
+          theme == other.theme;
+}

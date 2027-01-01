@@ -44,7 +44,7 @@ echo removal. Voice quality asks for it (Android 9 or later).
 little. The added error is about 75 dB below a test tone.
 
 **The connection checks a certificate fingerprint.** The connecting side refuses any other device.
-The listening side accepts anyone until Phase 3 adds pairing.
+Who may use the listening side is decided by pairing, see 0003.
 
 ## Measurements
 
@@ -57,7 +57,7 @@ The listening side accepts anyone until Phase 3 adds pairing.
 | Phone mic, sender and receiver both on the phone | Packets wait 33-39 ms |
 | Wi-Fi, phone mic to PC, 332 s | No lost packet, 90 invented frames; before the slow give-back |
 | Wi-Fi, mic and speaker together, 40 s | No lost packet; no invented speaker frame after the first 2 s; packets wait 130-155 ms |
-SOAK
+| Two processes on the PC, 30 minutes, 180,000 packets | No lost, invented or damaged frame; packets wait 13-14 ms |
 
 "Invented" means that the packet was lost or late and the gap was filled.
 

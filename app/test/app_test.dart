@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soundsetu/features/connect.dart';
 import 'package:soundsetu/features/home.dart';
 import 'package:soundsetu/main.dart';
 import 'package:soundsetu/session.dart';
@@ -12,6 +13,12 @@ import 'screens.dart';
 double _contrast(Color a, Color b) {
   final x = a.computeLuminance(), y = b.computeLuminance();
   return (math.max(x, y) + .05) / (math.min(x, y) + .05);
+}
+
+void _useThePc(Session s) {
+  for (final mic in [true, false]) {
+    s.setPort(Endpoint(s.pc, s.pc.portsFor(mic: mic).first));
+  }
 }
 
 void main() {
@@ -44,7 +51,7 @@ void main() {
     expect((s.mic.onPhone, s.speaker.onPhone), (true, false));
     s.setMode(AudioMode.speakerOnly);
     expect((s.mic.onPhone, s.speaker.onPhone), (false, true));
-    s.usePcAudio();
+    _useThePc(s);
     expect(s.mode, isNull);
   });
 
@@ -57,7 +64,7 @@ void main() {
 
   testWidgets('tapping a mode moves the speaker to the PC', (tester) async {
     final s = Session.sample();
-    await showScreen(tester, HomeScreen(session: s, onDisconnect: () {}), phoneSize);
+    await showScreen(tester, HomeScreen(session: s), phoneSize);
     await tester.ensureVisible(find.text('Mic only'));
     await tester.tap(find.text('Mic only'));
     await tester.pump();
@@ -66,10 +73,9 @@ void main() {
   });
 
   testWidgets('mic modes ask for the driver first, speaker only does not', (tester) async {
-    final s = Session.sample()
-      ..usePcAudio()
-      ..micDriverReady = false;
-    await showScreen(tester, HomeScreen(session: s, onDisconnect: () {}), desktopSize);
+    final s = Session.sample()..micDriverReady = false;
+    _useThePc(s);
+    await showScreen(tester, HomeScreen(session: s), desktopSize);
     await tester.tap(find.text('Speaker only'));
     await tester.pump();
     expect(s.mode, AudioMode.speakerOnly);
@@ -82,23 +88,22 @@ void main() {
   });
 
   testWidgets('choosing the phone mic by hand also asks for the driver', (tester) async {
-    final s = Session.sample()
-      ..usePcAudio()
-      ..micDriverReady = false;
-    await showScreen(tester, HomeScreen(session: s, onDisconnect: () {}), desktopSize);
+    final s = Session.sample()..micDriverReady = false;
+    _useThePc(s);
+    await showScreen(tester, HomeScreen(session: s), desktopSize);
     await tester.tap(find.text('Microphone'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Built-in microphone'));
     await tester.pumpAndSettle();
     expect(s.mic.onPhone, isFalse);
-    await tester.tap(find.text('Install VB-CABLE'));
+    await tester.tap(find.text('Get VB-CABLE'));
     await tester.pumpAndSettle();
     expect(s.mic.onPhone, isTrue);
   });
 
   testWidgets('muting does not change the layout', (tester) async {
     final s = Session.sample();
-    await showScreen(tester, HomeScreen(session: s, onDisconnect: () {}), phoneSize);
+    await showScreen(tester, HomeScreen(session: s), phoneSize);
     final before = tester.getTopLeft(find.text('Calls'));
     await tester.tap(find.text('Mute mic'));
     await tester.pumpAndSettle();
@@ -110,8 +115,7 @@ void main() {
 
   testWidgets('losing the other device shows why, and trying again goes back', (tester) async {
     final s = Session.sample();
-    var left = 0;
-    await showScreen(tester, HomeScreen(session: s, onDisconnect: () => left++), phoneSize);
+    await showScreen(tester, HomeScreen(session: s), phoneSize);
     s.update(() => s.link = LinkState.lost);
     await tester.pumpAndSettle();
     expect(find.text('Connection lost'), findsOneWidget);
@@ -122,21 +126,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Connection lost'), findsNothing);
     expect(find.text('Reconnecting…'), findsOneWidget);
-
-    s.update(() => s.link = LinkState.lost);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Use PC mic and speaker'));
-    await tester.tap(find.text('Use PC mic and speaker'));
-    expect((s.mode, left), (null, 1));
   });
 
-  testWidgets('first start leads to pairing', (tester) async {
-    await tester.pumpWidget(SoundSetuApp(session: Session.sample(thisIs: DeviceKind.phone)));
+  testWidgets('the app follows the connection, also from the settings', (tester) async {
+    final s = Session.sample(thisIs: DeviceKind.phone)
+      ..trusted = const []
+      ..link = LinkState.idle;
+    var asked = 0;
+    await tester.pumpWidget(SoundSetuApp(session: s, askPermissions: () async => asked++));
     await tester.tap(find.text('Find devices'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('My PC'));
+    expect(asked, 1);
+    expect(find.text('Looking for your PC…'), findsOneWidget);
+
+    // the PC started pairing
+    s.update(() => s.link = LinkState.pairing);
     await tester.pumpAndSettle();
-    expect(find.text('Scan QR code'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '12345');
+    expect(s.link, LinkState.pairing);
+    await tester.enterText(find.byType(TextField), '123456');
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Connected, good signal'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Sound quality'), findsOneWidget);
+    s.disconnect();
+    await tester.pumpAndSettle();
+    expect(find.text('Connect your PC'), findsOneWidget);
+  });
+
+  testWidgets('a wrong address is explained', (tester) async {
+    final s = Session.sample();
+    await showScreen(tester, Scaffold(body: HelpSheet(session: s)), phoneSize);
+    await tester.tap(find.text('Search there'));
+    await tester.pump();
+    expect(find.textContaining('Type an address like'), findsOneWidget);
   });
 
   // A layout overflow fails the test, so this covers every screen at the sizes that matter.
