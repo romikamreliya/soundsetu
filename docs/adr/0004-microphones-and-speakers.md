@@ -59,8 +59,8 @@ the address. Checked with Chrome 159; the address for Edge is not checked.
 
 Users looked for the app's name in the microphone lists of other apps. The first time the phone
 becomes the microphone, SoundSetu renames "CABLE Output" like the sound settings of Windows do
-(`pc::rename`, no administrator needed). Apps then show "SoundSetu (VB-Audio Virtual Cable)"; the part
-in brackets belongs to the driver and stays. A name the user gave is left alone.
+(`pc::rename`, no administrator needed). Apps then show "SoundSetu (Virtual Cable)". The
+user chose this name on 2027-01-01 and asks VB-Audio about it. A name the user gave is left alone.
 
 - It stays for good. Chrome remembers microphones by name, so changing it back and forth would make
   Chrome forget the choice each time. After the one change the user has to choose it once more.
@@ -69,5 +69,9 @@ in brackets belongs to the driver and stays. A name the user gave is left alone.
 - VB-Audio's terms (read 2027-01-01: licensing page, manual, shop terms) say nothing about the name of
   the device. They do forbid to "modify, adapt or arrange" the software "in any manner". We change a
   setting of Windows and no file of VB-CABLE, which we read as allowed, but only VB-Audio can say so:
-  ask before the first public release. They also ask that users can tell VB-CABLE is from VB-Audio. So the part in brackets stays,
-  and the app and the web page name VB-CABLE, its origin and that it is donationware.
+  ask before the first public release. They also ask that users can tell VB-CABLE is from VB-Audio. So the app, the README
+  and the web page name VB-CABLE, its origin and that it is donationware.
+- Only "SoundSetu", without brackets, is not possible (tried 2027-01-01). Windows builds the full name
+  as "name (interface name)" and refuses to have it written directly. An empty interface name gives
+  "SoundSetu ()", and without the value the full name is empty and Chrome does not show the device. Only the
+  text in the brackets can be another one.

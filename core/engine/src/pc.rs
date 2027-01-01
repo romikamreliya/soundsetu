@@ -43,6 +43,7 @@ mod windows_only {
         core::{w, Interface, Owned, GUID, HRESULT, HSTRING, PCWSTR, PWSTR},
         Win32::{
             Devices::FunctionDiscovery::PKEY_Device_DeviceDesc,
+            Foundation::PROPERTYKEY,
             Media::Audio::{
                 eCapture, eCommunications, eConsole, eMultimedia, eRender, AudioSessionStateActive,
                 ERole, Endpoints::IAudioEndpointVolume, IAudioSessionControl2,
@@ -185,23 +186,37 @@ mod windows_only {
         Ok(())
     }
 
-    /// Change the name of a microphone or speaker, like the sound settings of Windows do. This
-    /// does not need an administrator. Windows adds the name of the driver in brackets.
-    pub fn rename(id: &str, name: &str) -> Result<()> {
+    /// The name of the driver, which Windows shows in brackets.
+    const DRIVER_NAME: PROPERTYKEY = PROPERTYKEY {
+        fmtid: GUID::from_u128(0xb3f8fa53_0004_438e_9003_51a46e139bfc),
+        pid: 6,
+    };
+
+    fn text(text: &str) -> Result<PROPVARIANT> {
         // `PROPVARIANT::from` makes another kind of text, and with that the device disappears
-        let name: Vec<u16> = name.encode_utf16().chain([0]).collect();
+        let text: Vec<u16> = text.encode_utf16().chain([0]).collect();
         let mut value = PROPVARIANT::default();
         // SAFETY: the memory is big enough, and `value` frees it.
         unsafe {
-            let memory = CoTaskMemAlloc(name.len() * 2).cast::<u16>();
+            let memory = CoTaskMemAlloc(text.len() * 2).cast::<u16>();
             anyhow::ensure!(!memory.is_null(), "no memory");
-            memory.copy_from_nonoverlapping(name.as_ptr(), name.len());
+            memory.copy_from_nonoverlapping(text.as_ptr(), text.len());
             let inner = &mut *value.Anonymous.Anonymous;
             inner.vt = VT_LPWSTR;
             inner.Anonymous.pwszVal = PWSTR(memory);
+        }
+        Ok(value)
+    }
+
+    /// Call a microphone or speaker "name (driver)", like the sound settings of Windows do. This
+    /// does not need an administrator. An empty `driver` would make the device unusable.
+    pub fn rename(id: &str, name: &str, driver: &str) -> Result<()> {
+        // SAFETY: COM objects are valid here.
+        unsafe {
             let device = devices()?.GetDevice(&HSTRING::from(id))?;
             let store = device.OpenPropertyStore(STGM_READWRITE)?;
-            store.SetValue(&PKEY_Device_DeviceDesc, &value)?;
+            store.SetValue(&PKEY_Device_DeviceDesc, &text(name)?)?;
+            store.SetValue(&DRIVER_NAME, &text(driver)?)?;
             store.Commit()?;
         }
         Ok(())
@@ -325,7 +340,7 @@ mod elsewhere {
     pub fn wrong_mic(_: &str) -> Result<Option<WrongMic>> {
         Ok(None)
     }
-    pub fn rename(_: &str, _: &str) -> Result<()> {
+    pub fn rename(_: &str, _: &str, _: &str) -> Result<()> {
         Ok(())
     }
     pub fn mute() -> Result<Option<String>> {

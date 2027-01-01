@@ -34,7 +34,7 @@ use crate::{
     finder::{self, Beacon, Finder},
     pairing::{self, Agreement, Try},
     pc::{self, WrongMic},
-    ports::{self, Ports, CABLE_IN, CABLE_OUT, OUR_NAME},
+    ports::{self, Ports, CABLE_IN, OUR_DRIVER, OUR_NAME},
     receive_audio, send_audio,
     store::{Store, Trusted},
 };
@@ -583,9 +583,9 @@ impl Actor {
         self.mic_taken = true;
         let cable = cable.trim_start_matches(WASAPI).to_string();
         // for good: browsers remember microphones by name. Another name is the user's choice.
-        if self.ports.cable_name == CABLE_OUT {
+        if self.ports.cable_unnamed {
             let id = cable.clone();
-            match blocking(move || pc::rename(&id, OUR_NAME))
+            match blocking(move || pc::rename(&id, OUR_NAME, OUR_DRIVER))
                 .await
                 .and_then(|r| r)
             {

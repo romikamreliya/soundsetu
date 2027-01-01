@@ -11,10 +11,12 @@ use soundsetu_protocol::AudioPort;
 /// PC apps hear what is played into this speaker ...
 pub const CABLE_IN: &str = "CABLE Input";
 /// ... from this microphone.
-pub const CABLE_OUT: &str = "CABLE Output";
+const CABLE_OUT: &str = "CABLE Output";
 /// Its name after SoundSetu changed it, so that users find it in the lists of other apps.
 pub const OUR_NAME: &str = "SoundSetu";
-/// This part of the name always stays. Windows puts it in brackets behind the other one.
+/// Windows puts a second name in brackets behind it, always. This is ours ...
+pub const OUR_DRIVER: &str = "Virtual Cable";
+/// ... and this is what it was.
 const CABLE_MAKER: &str = "VB-Audio Virtual Cable";
 const AUTO_MIC: &str = "auto-mic";
 const AUTO_SPEAKER: &str = "auto-speaker";
@@ -36,6 +38,8 @@ pub struct Ports {
     pub cable_out: Option<String>,
     /// PC: what other apps call it, without the part in brackets.
     pub cable_name: String,
+    /// PC: it does not have our name yet, and the user gave it no other one.
+    pub cable_unnamed: bool,
     /// PC: VB-CABLE is installed.
     pub has_cable: bool,
     /// PC: Windows plays into VB-CABLE instead of a speaker.
@@ -50,6 +54,13 @@ pub fn on_pc(choice: &Choice, mic: Option<String>) -> Ports {
     sort_out(all, choice, mic, device::default_port(false))
 }
 
+fn is_cable_out(port: &AudioPort) -> bool {
+    let named = [CABLE_OUT, CABLE_MAKER]
+        .iter()
+        .any(|n| port.name.contains(n));
+    port.is_input && (named || port.name == format!("{OUR_NAME} ({OUR_DRIVER})"))
+}
+
 fn sort_out(
     all: Vec<AudioPort>,
     choice: &Choice,
@@ -58,7 +69,7 @@ fn sort_out(
 ) -> Ports {
     let (cables, mut list): (Vec<_>, Vec<_>) = all
         .into_iter()
-        .partition(|p| p.name.contains("CABLE") || p.name.contains(CABLE_MAKER));
+        .partition(|p| p.name.contains("CABLE") || is_cable_out(p));
     let here = |id: &String| list.iter().any(|p| p.is_input && p.id == *id);
     let first = || list.iter().find(|p| p.is_input).map(|p| p.id.clone());
     let mic = [&choice.mic, &default_mic]
@@ -71,13 +82,13 @@ fn sort_out(
         let used = if p.is_input { &mic } else { &default_speaker };
         p.chosen = used.as_ref() == Some(&p.id);
     }
-    let cable_out = cables
-        .iter()
-        .find(|p| p.is_input && (p.name.contains(CABLE_OUT) || p.name.contains(CABLE_MAKER)));
+    let cable_out = cables.iter().find(|p| is_cable_out(p));
     let name = cable_out.and_then(|p| p.name.split(" (").next());
+    let original = cable_out.is_some_and(|p| p.name.contains(CABLE_MAKER));
     Ports {
         cable_out: cable_out.map(|p| p.id.clone()),
         cable_name: name.unwrap_or(CABLE_OUT).into(),
+        cable_unnamed: original && [Some(CABLE_OUT), Some(OUR_NAME)].contains(&name),
         has_cable: cables
             .iter()
             .any(|p| !p.is_input && p.name.contains(CABLE_IN)),
@@ -226,12 +237,27 @@ mod tests {
         assert!(ports.plays_into_cable);
         assert_eq!(ports.cable_name, "CABLE Output");
 
-        // SoundSetu gave it another name
-        let ours = port("SoundSetu (VB-Audio Virtual Cable)", true);
-        let ports = sort_out(vec![ours.clone()], &wish, None, None);
-        assert_eq!((ports.cable_out, ports.list.len()), (Some(ours.id), 0));
-        assert_eq!(ports.cable_name, "SoundSetu");
-        assert_eq!(sort_out(vec![], &wish, None, None).mic(), None);
+        // SoundSetu gives it another name once
+        for (name, short, unnamed) in [
+            (
+                "CABLE Output (VB-Audio Virtual Cable)",
+                "CABLE Output",
+                true,
+            ),
+            ("SoundSetu (VB-Audio Virtual Cable)", "SoundSetu", true),
+            ("SoundSetu (Virtual Cable)", "SoundSetu", false),
+            ("My mic (VB-Audio Virtual Cable)", "My mic", false),
+        ] {
+            let ports = sort_out(vec![port(name, true)], &wish, None, None);
+            assert_eq!(
+                (ports.cable_out.as_deref(), ports.list.len()),
+                (Some(name), 0)
+            );
+            assert_eq!(
+                (ports.cable_name.as_str(), ports.cable_unnamed),
+                (short, unnamed)
+            );
+        }
     }
 
     #[test]
